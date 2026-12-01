@@ -102,6 +102,7 @@ OC.L10N.register(
     "Bookmark" : "Bookmark",
     "Edit title" : "Titel bewerken",
     "Move thread" : "Verplaats draadje",
+    "Summarize" : "Samenvatten",
     "Notifications" : "Meldingen",
     "Navigation" : "Navigatie",
     "Files" : "Bestanden",

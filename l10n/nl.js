@@ -7,6 +7,7 @@ OC.L10N.register(
     "Guest" : "Gast",
     "General" : "Algemeen",
     "Support" : "Ondersteuning",
+    "Attachment" : "Bijlage",
     "Bold text" : "Vette tekst",
     "Underlined text" : "Onderstreepte tekst",
     "Forum" : "Forum",

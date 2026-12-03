@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Admin" : "Admin",
     "User" : "Erabiltzailea",
+    "Guest" : "Gonbidatua",
     "General" : "Orokorra",
     "Support" : "Laguntza",
     "Bold text" : "Testu lodia",

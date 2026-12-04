@@ -474,7 +474,7 @@ OC.L10N.register(
     "The BBCode tag name (without brackets)" : "BBCode-Schnipsel-Name (ohne Klammern)",
     "HTML replacement" : "HTML-Ersetzung",
     "e.g., {strongStart}{content}{strongEnd}" : "Z. B. {strongStart}{content}{strongEnd}",
-    "Use {content} for the tag content and {paramName} for parameters" : "{content} für den Schnipselinhalt und{paramName} für Parameter verwenden",
+    "Use {content} for the tag content and {paramName} for parameters" : "{content} für den Schlagwortinhalt und {paramName} für Parameter verwenden",
     "e.g., {tagStart}Hello world{tagEnd}" : "Z. B. {tagStart}Hallo Welt{tagEnd}",
     "Example usage of this BBCode tag" : "Beispiel für die Verwendung dieses BBCode-Schnipsels",
     "Description" : "Beschreibung",

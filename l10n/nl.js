@@ -116,6 +116,7 @@ OC.L10N.register(
     "Tag" : "Label",
     "Description" : "Omschrijving",
     "Enabled" : "Ingeschakeld",
+    "Edit category" : "Categorie bewerken",
     "Basic information" : "Basisgegevens",
     "Permissions" : "Rechten",
     "Design" : "Ontwerp",

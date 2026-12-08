@@ -125,7 +125,7 @@ OC.L10N.register(
     "Loading custom BBCodes …" : "Chargement de BBCodes personnalisés…",
     "No custom BBCodes configured." : "Aucun BBCode personnalisé n'a été configuré.",
     "Failed to load custom BBCodes" : "Erreur de chargement des BBCodes personnalisés",
-    "Insert emoji" : "Insérer un emoji",
+    "Insert emoji" : "Insérer un émoji",
     "Pick file from Nextcloud" : "Sélectionner un fichier dans Nextcloud",
     "Upload file to Nextcloud" : "Téléverser le fichier vers Nextcloud",
     "Upload file to Nextcloud (choose destination)" : "Téléverser le fichier vers Nextcloud (choisir l'emplacement)",

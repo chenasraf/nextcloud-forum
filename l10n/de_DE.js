@@ -292,7 +292,7 @@ OC.L10N.register(
     "Saving draft …" : "Speichere Entwurf …",
     "Draft saved" : "Entwurf gespeichert",
     "Unsaved changes" : "Nicht gespeicherte Änderungen",
-    "Thread summary" : "Zusammenfassung der Unterhaltung",
+    "Thread summary" : "Zusammenfassung des Themas",
     "Summary of unread replies" : "Zusammenfassung ungelesener Antworten",
     "AI-generated" : "KI-generiert",
     "Close summary" : "Zusammenfassung schließen",

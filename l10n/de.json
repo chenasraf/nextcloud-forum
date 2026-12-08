@@ -351,7 +351,7 @@
     "Enter a search query" : "Eine Suchabfrage eingeben",
     "Use the search box above to find threads and replies" : "Das Suchfeld oben nutzen, um Beiträge und Antworten zu finden",
     "No results found" : "Keine Ergebnisse gefunden",
-    "Try different keywords or check your syntax" : "Verschiedene Schlüsselwörter ausprobieren oder überprüfen die Syntax überprüfen.",
+    "Try different keywords or check your syntax" : "Andere Schlüsselwörter ausprobieren oder die Syntax überprüfen",
     "_%n thread found_::_%n threads found_" : ["%n Thema gefunden","%n Themen gefunden"],
     "_%n reply found_::_%n replies found_" : ["%n Antwort gefunden","%n Antworten gefunden"],
     "Please enter a search query" : "Bitte eine Suchabfrage eingeben",

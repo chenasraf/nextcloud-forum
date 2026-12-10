@@ -34,6 +34,7 @@ OC.L10N.register(
     "Category" : "Kategori",
     "Can view" : "Kan lese",
     "Allow" : "Tillatt",
+    "Pick a color" : "Velg en farge",
     "Change color" : "Endre farge",
     "Account" : "Konto",
     "Cancel" : "Cancel",

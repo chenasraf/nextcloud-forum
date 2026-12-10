@@ -35,6 +35,7 @@ OC.L10N.register(
     "Category" : "Kategoria",
     "Can view" : "Może wyświetlać",
     "Allow" : "Akceptuj",
+    "Pick a color" : "Wybierz kolor",
     "Change color" : "Zmień kolor",
     "Account" : "Konto",
     "No accounts found" : "Nie znaleziono kont",

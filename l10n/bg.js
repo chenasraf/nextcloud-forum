@@ -31,6 +31,7 @@ OC.L10N.register(
     "Unread" : "Непрочетено",
     "Category" : "Категория",
     "Allow" : "Да",
+    "Pick a color" : "Избор на цвят",
     "Change color" : "Промяна на цвета",
     "Account" : "Профил",
     "No accounts found" : "Не е открит профил",

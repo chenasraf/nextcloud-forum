@@ -35,6 +35,7 @@ OC.L10N.register(
     "Category" : "Kategoria",
     "Can view" : "Ikus dezake",
     "Allow" : "Baimendu",
+    "Pick a color" : "Aukeratu kolore bat",
     "Change color" : "Aldatu kolorea",
     "Account" : "Kontua",
     "No accounts found" : "Ez da konturik aurkitu",

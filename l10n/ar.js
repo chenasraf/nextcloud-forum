@@ -33,6 +33,7 @@ OC.L10N.register(
     "Unread" : "غير مقروء",
     "Category" : "التصنيف",
     "Allow" : "سماح",
+    "Pick a color" : "اختر لوناً",
     "Change color" : "غيّر اللون",
     "Account" : "الحساب",
     "Cancel" : "Cancel",

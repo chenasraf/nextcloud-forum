@@ -32,6 +32,7 @@ OC.L10N.register(
     "Unread" : "Neprebrano",
     "Category" : "Kategorija",
     "Allow" : "Dovoli",
+    "Pick a color" : "Izberite barvo",
     "Change color" : "Spremeni barvo",
     "Account" : "Račun",
     "Cancel" : "Prekliči",

@@ -41,6 +41,7 @@ OC.L10N.register(
     "Category" : "Categorie",
     "Can view" : "Zichtbaar",
     "Allow" : "Toestaan",
+    "Pick a color" : "Kies een kleur",
     "Change color" : "Wijzigen kleur",
     "Account" : "Account",
     "No accounts found" : "Geen accounts gevonden",

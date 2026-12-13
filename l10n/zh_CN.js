@@ -7,6 +7,7 @@ OC.L10N.register(
     "Guest" : "访客",
     "General" : "常规",
     "Support" : "支持",
+    "Inline code" : "行内代码",
     "Bold text" : "粗文本",
     "Underlined text" : "下划线",
     "Forum" : "论坛",

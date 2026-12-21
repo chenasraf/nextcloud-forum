@@ -21,6 +21,7 @@ use OCA\Forum\Db\ThreadBanMapper;
 use OCA\Forum\Db\ThreadMapper;
 use OCA\Forum\Db\ThreadModeratorMapper;
 use OCA\Forum\Db\ThreadSubscriptionMapper;
+use OCA\Forum\Db\UserEventMapper;
 use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
 
@@ -43,6 +44,7 @@ class ModerationService {
 		private DraftMapper $draftMapper,
 		private ThreadModeratorMapper $threadModeratorMapper,
 		private ThreadBanMapper $threadBanMapper,
+		private UserEventMapper $userEventMapper,
 		private NotificationService $notificationService,
 		private IDBConnection $db,
 		private LoggerInterface $logger,
@@ -117,7 +119,7 @@ class ModerationService {
 	 *
 	 * This removes the thread, every post in it, and all related reactions,
 	 * edit history, bookmarks, read markers, subscriptions, thread
-	 * co-moderators and bans, and reply drafts.
+	 * co-moderators and bans, inbox events, and reply drafts.
 	 * The action cannot be undone.
 	 *
 	 * @param int $threadId Thread ID to permanently delete
@@ -147,6 +149,7 @@ class ModerationService {
 			$this->threadSubscriptionMapper->deleteByThreadId($threadId);
 			$this->threadModeratorMapper->deleteByThreadId($threadId);
 			$this->threadBanMapper->deleteByThreadId($threadId);
+			$this->userEventMapper->deleteByThreadId($threadId);
 			$this->draftMapper->deleteByEntityTypeAndParentId(Draft::ENTITY_TYPE_POST, $threadId);
 
 			$this->threadMapper->delete($thread);
@@ -163,8 +166,8 @@ class ModerationService {
 	/**
 	 * Permanently delete a soft-deleted reply post and all of its associated data.
 	 *
-	 * This removes the post's content and all related reactions, edit history
-	 * and bookmarks. Nested replies never move up the tree: with
+	 * This removes the post's content and all related reactions, edit history,
+	 * bookmarks and inbox events. Nested replies never move up the tree: with
 	 * REPLIES_DELETE they are deleted along with the post, and with
 	 * REPLIES_KEEP the post stays as an empty placeholder they are shown under.
 	 * First posts must be deleted via thread deletion. The action cannot be
@@ -201,6 +204,7 @@ class ModerationService {
 			$this->reactionMapper->deleteByPostIds($removedIds);
 			$this->postHistoryMapper->deleteByPostIds($removedIds);
 			$this->bookmarkMapper->deleteByEntityTypeAndIds(Bookmark::ENTITY_TYPE_POST, $removedIds);
+			$this->userEventMapper->deleteByPostIds($removedIds);
 
 			if (!empty($descendants) && !$deleteDescendants) {
 				$this->postMapper->purge($post);

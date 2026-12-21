@@ -45,6 +45,9 @@ class AdminSettingsService {
 	/** Setting key for whether thread owners moderate their own threads */
 	public const SETTING_THREAD_OWNER_MODERATION = 'thread_owner_moderation';
 
+	/** Setting key for the notification frequency of accounts that have not chosen one: 'instant', 'daily' or 'weekly' */
+	public const SETTING_DEFAULT_NOTIFY_FREQUENCY = 'default_notify_frequency';
+
 	public const MAX_REPLY_DEPTH_LIMIT = 10;
 
 	/** @var array<string> List of valid setting keys */
@@ -60,6 +63,7 @@ class AdminSettingsService {
 		self::SETTING_MAX_REPLY_DEPTH,
 		self::SETTING_ENABLE_THREAD_SUMMARIES,
 		self::SETTING_THREAD_OWNER_MODERATION,
+		self::SETTING_DEFAULT_NOTIFY_FREQUENCY,
 	];
 
 	public function __construct(
@@ -87,6 +91,7 @@ class AdminSettingsService {
 			self::SETTING_MAX_REPLY_DEPTH => 5,
 			self::SETTING_ENABLE_THREAD_SUMMARIES => true,
 			self::SETTING_THREAD_OWNER_MODERATION => false,
+			self::SETTING_DEFAULT_NOTIFY_FREQUENCY => UserPreferencesService::FREQUENCY_INSTANT,
 			default => null,
 		};
 	}
@@ -145,6 +150,7 @@ class AdminSettingsService {
 			if (!in_array($key, self::VALID_KEYS, true)) {
 				throw new \InvalidArgumentException("Invalid setting key: $key");
 			}
+			$this->assertValidValue($key, $settings[$key]);
 		}
 
 		// Update each setting
@@ -168,6 +174,8 @@ class AdminSettingsService {
 			throw new \InvalidArgumentException("Invalid setting key: $key");
 		}
 
+		$this->assertValidValue($key, $value);
+
 		if ($key === self::SETTING_MAX_REPLY_DEPTH) {
 			$this->config->setAppValueInt($key, self::clampReplyDepth((int)$value), true);
 		} elseif ($key === self::SETTING_ALLOW_GUEST_ACCESS || $key === self::SETTING_IS_INITIALIZED
@@ -179,6 +187,15 @@ class AdminSettingsService {
 			$this->config->setAppValueBool($key, (bool)$value, true);
 		} else {
 			$this->config->setAppValueString($key, (string)$value, true);
+		}
+	}
+
+	/**
+	 * @throws \InvalidArgumentException If the setting only allows a fixed set of values and the value is not one of them
+	 */
+	private function assertValidValue(string $key, mixed $value): void {
+		if ($key === self::SETTING_DEFAULT_NOTIFY_FREQUENCY && !in_array($value, UserPreferencesService::FREQUENCIES, true)) {
+			throw new \InvalidArgumentException("Invalid value for setting $key");
 		}
 	}
 

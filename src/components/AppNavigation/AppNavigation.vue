@@ -30,6 +30,25 @@
             </template>
           </NcAppNavigationItem>
 
+          <!-- For you menu item (authenticated users only) -->
+          <NcAppNavigationItem
+            v-if="userId !== null"
+            :name="strings.navForYou"
+            :to="{ path: '/for-you' }"
+            :active="isPathActive('/for-you')"
+            data-test="nav-for-you"
+          >
+            <template #icon>
+              <BellOutlineIcon :size="20" />
+            </template>
+            <template v-if="showUnreadCounts && forYouSummary.total > 0" #counter>
+              <NcCounterBubble
+                :count="forYouSummary.total"
+                :title="forYouUnreadLabel(forYouSummary.total)"
+              />
+            </template>
+          </NcAppNavigationItem>
+
           <!-- Bookmarks menu item (authenticated users only) -->
           <NcAppNavigationItem
             v-if="userId !== null"
@@ -248,6 +267,7 @@ import HomeIcon from '@icons/Home.vue'
 import FolderIcon from '@icons/Folder.vue'
 import MagnifyIcon from '@icons/Magnify.vue'
 import BookmarkIcon from '@icons/Bookmark.vue'
+import BellOutlineIcon from '@icons/BellOutline.vue'
 import ShieldCheckIcon from '@icons/ShieldCheck.vue'
 import ShieldAccountIcon from '@icons/ShieldAccount.vue'
 import ChartLineIcon from '@icons/ChartLine.vue'
@@ -263,6 +283,7 @@ import { useUserRole } from '@/composables/useUserRole'
 import { useCurrentThread } from '@/composables/useCurrentThread'
 import { useGuestSession } from '@/composables/useGuestSession'
 import { useUserPreferences } from '@/composables/useUserPreferences'
+import { useForYou } from '@/composables/useForYou'
 import {
   useNavigationWidth,
   MIN_NAVIGATION_WIDTH,
@@ -284,6 +305,7 @@ export default defineComponent({
     FolderIcon,
     MagnifyIcon,
     BookmarkIcon,
+    BellOutlineIcon,
     ShieldCheckIcon,
     ShieldAccountIcon,
     ChartLineIcon,
@@ -315,6 +337,7 @@ export default defineComponent({
     const { categoryId: currentThreadCategoryId, fetchThread, clearThread } = useCurrentThread()
     const { isGuest, guestDisplayName, fetchGuestIdentity } = useGuestSession()
     const { showUnreadCounts: unreadCountsEnabled, fetchUserPreferences } = useUserPreferences()
+    const { summary: forYouSummary, fetchSummary: fetchForYouSummary } = useForYou()
     const isMobile = useIsMobile()
     const {
       width: navigationWidth,
@@ -344,6 +367,8 @@ export default defineComponent({
       getUnreadCount,
       unreadCountsEnabled,
       fetchUserPreferences,
+      forYouSummary,
+      fetchForYouSummary,
       fetchCurrentUser,
       userId,
       displayName,
@@ -376,6 +401,7 @@ export default defineComponent({
         navHome: t('forum', 'Home'),
         navSearch: t('forum', 'Search'),
         navBookmarks: t('forum', 'Bookmarks'),
+        navForYou: t('forum', 'For you'),
         navPreferences: t('forum', 'Preferences'),
         navAdmin: t('forum', 'Management'),
         navAdminDashboard: t('forum', 'Dashboard'),
@@ -547,7 +573,12 @@ export default defineComponent({
       // Fetched even when counters are hidden: category cards use them for their unread marker
       if (this.userId !== null) {
         this.fetchUnreadCounts()
+        this.fetchForYouSummary()
       }
+    },
+
+    forYouUnreadLabel(count: number): string {
+      return n('forum', '%n unread item', '%n unread items', count)
     },
 
     headerUnreadCount(header: CategoryHeader): number {

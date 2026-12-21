@@ -61,6 +61,61 @@
             </NcCheckboxRadioSwitch>
             <p class="preference-hint">{{ strings.notifyPostRepliesHint }}</p>
           </div>
+
+          <div class="preference-item">
+            <label class="preference-label">{{ strings.notifyFrequencyLabel }}</label>
+            <NcCheckboxRadioSwitch
+              v-for="option in frequencyOptions"
+              :key="option.value"
+              v-model="formData.notify_frequency"
+              :value="option.value"
+              name="notify_frequency"
+              type="radio"
+              :data-test="`notify-frequency-${option.value}`"
+            >
+              {{ option.label }}
+            </NcCheckboxRadioSwitch>
+            <p class="preference-hint">{{ strings.notifyFrequencyHint }}</p>
+          </div>
+
+          <template v-if="formData.notify_frequency !== 'instant'">
+            <div class="preference-item digest-schedule">
+              <div v-if="formData.notify_frequency === 'weekly'" class="digest-schedule__field">
+                <label class="preference-label" for="forum-digest-weekday">
+                  {{ strings.digestWeekdayLabel }}
+                </label>
+                <NcSelect
+                  v-model="selectedWeekday"
+                  input-id="forum-digest-weekday"
+                  :options="weekdayOptions"
+                  :clearable="false"
+                  label="label"
+                  track-by="value"
+                />
+              </div>
+              <div class="digest-schedule__field">
+                <label class="preference-label" for="forum-digest-hour">
+                  {{ strings.digestHourLabel }}
+                </label>
+                <NcSelect
+                  v-model="selectedHour"
+                  input-id="forum-digest-hour"
+                  :options="hourOptions"
+                  :clearable="false"
+                  label="label"
+                  track-by="value"
+                />
+              </div>
+              <p class="preference-hint digest-schedule__hint">{{ timezoneHint }}</p>
+            </div>
+
+            <div class="preference-item">
+              <NcCheckboxRadioSwitch v-model="formData.notify_mentions_instantly">
+                {{ strings.mentionsInstantlyLabel }}
+              </NcCheckboxRadioSwitch>
+              <p class="preference-hint">{{ strings.mentionsInstantlyHint }}</p>
+            </div>
+          </template>
         </div>
 
         <!-- Navigation Section -->
@@ -192,6 +247,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import NcSelect from '@nextcloud/vue/components/NcSelect'
 import AppToolbar from '@/components/AppToolbar'
 import PageWrapper from '@/components/PageWrapper'
 import PageHeader from '@/components/PageHeader'
@@ -199,10 +255,19 @@ import BBCodeEditor from '@/components/BBCodeEditor'
 import ArrowLeftIcon from '@icons/ArrowLeft.vue'
 import CheckIcon from '@icons/Check.vue'
 import FolderIcon from '@icons/Folder.vue'
-import { t } from '@nextcloud/l10n'
+import { t, getCanonicalLocale, getDayNames } from '@nextcloud/l10n'
 import { getFilePickerBuilder, FilePickerType } from '@nextcloud/dialogs'
 import { usePublicSettings } from '@/composables/usePublicSettings'
-import { useUserPreferences, type UserPreferences } from '@/composables/useUserPreferences'
+import {
+  useUserPreferences,
+  type NotifyFrequency,
+  type UserPreferences,
+} from '@/composables/useUserPreferences'
+
+interface SelectOption {
+  value: number
+  label: string
+}
 
 export default defineComponent({
   name: 'UserPreferencesView',
@@ -212,6 +277,7 @@ export default defineComponent({
     NcLoadingIcon,
     NcCheckboxRadioSwitch,
     NcTextField,
+    NcSelect,
     AppToolbar,
     PageWrapper,
     PageHeader,
@@ -248,6 +314,11 @@ export default defineComponent({
         upload_behavior: 'configured',
         notify_post_replies: true,
         show_unread_counts: 'threads',
+        notify_frequency: 'instant',
+        digest_hour: 8,
+        digest_weekday: 1,
+        notify_mentions_instantly: true,
+        for_you_banner_dismissed_at: 0,
       } as UserPreferences,
       formData: {
         auto_subscribe_created_threads: true,
@@ -259,6 +330,11 @@ export default defineComponent({
         upload_behavior: 'configured',
         notify_post_replies: true,
         show_unread_counts: 'threads',
+        notify_frequency: 'instant',
+        digest_hour: 8,
+        digest_weekday: 1,
+        notify_mentions_instantly: true,
+        for_you_banner_dismissed_at: 0,
       } as UserPreferences,
 
       strings: {
@@ -284,6 +360,18 @@ export default defineComponent({
         notifyPostRepliesHint: t(
           'forum',
           'When enabled, you will receive a notification when someone replies directly to one of your posts',
+        ),
+        notifyFrequencyLabel: t('forum', 'Deliver forum notifications'),
+        notifyFrequencyHint: t(
+          'forum',
+          'With a digest, notifications wait and arrive together at the time you choose. Nextcloud then emails them according to your email settings for notifications. Everything stays on your "For you" page in the meantime.',
+        ),
+        digestHourLabel: t('forum', 'Time:'),
+        digestWeekdayLabel: t('forum', 'Day:'),
+        mentionsInstantlyLabel: t('forum', 'Always notify me instantly about mentions'),
+        mentionsInstantlyHint: t(
+          'forum',
+          'When enabled, mentions of you are delivered right away instead of waiting for the digest',
         ),
         navigationTitle: t('forum', 'Navigation'),
         navigationDesc: t('forum', 'Configure how categories and threads are listed'),
@@ -348,8 +436,58 @@ export default defineComponent({
         this.formData.use_category_upload_path !== this.originalData.use_category_upload_path ||
         this.formData.upload_behavior !== this.originalData.upload_behavior ||
         this.formData.notify_post_replies !== this.originalData.notify_post_replies ||
-        this.formData.show_unread_counts !== this.originalData.show_unread_counts
+        this.formData.show_unread_counts !== this.originalData.show_unread_counts ||
+        this.formData.notify_frequency !== this.originalData.notify_frequency ||
+        this.formData.digest_hour !== this.originalData.digest_hour ||
+        this.formData.digest_weekday !== this.originalData.digest_weekday ||
+        this.formData.notify_mentions_instantly !== this.originalData.notify_mentions_instantly
       )
+    },
+    frequencyOptions(): { value: NotifyFrequency; label: string }[] {
+      return [
+        { value: 'instant', label: t('forum', 'Instantly') },
+        { value: 'daily', label: t('forum', 'In a daily digest') },
+        { value: 'weekly', label: t('forum', 'In a weekly digest') },
+      ]
+    },
+    hourOptions(): SelectOption[] {
+      const format = new Intl.DateTimeFormat(getCanonicalLocale(), {
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+      return Array.from({ length: 24 }, (_, hour) => ({
+        value: hour,
+        label: format.format(new Date(2000, 0, 1, hour)),
+      }))
+    },
+    weekdayOptions(): SelectOption[] {
+      // getDayNames() starts on Sunday; ISO weekdays run 1 (Monday) to 7 (Sunday)
+      const names = getDayNames()
+      return [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+        value: weekday,
+        label: names[weekday % 7] ?? String(weekday),
+      }))
+    },
+    selectedHour: {
+      get(): SelectOption | undefined {
+        return this.hourOptions.find((option) => option.value === this.formData.digest_hour)
+      },
+      set(option: SelectOption | null): void {
+        if (option) this.formData.digest_hour = option.value
+      },
+    },
+    selectedWeekday: {
+      get(): SelectOption | undefined {
+        return this.weekdayOptions.find((option) => option.value === this.formData.digest_weekday)
+      },
+      set(option: SelectOption | null): void {
+        if (option) this.formData.digest_weekday = option.value
+      },
+    },
+    timezoneHint(): string {
+      return t('forum', 'Times are in your timezone ({timezone})', {
+        timezone: this.formData.digest_timezone ?? '',
+      })
     },
     showUnreadCounts: {
       get(): boolean {
@@ -399,7 +537,14 @@ export default defineComponent({
         this.saving = true
         this.saveSuccess = false
 
-        const saved = await this.savePreferencesToServer(this.formData)
+        // Only send what changed: storing an untouched notification frequency would pin the
+        // account to the current forum default instead of following it
+        const changed = Object.fromEntries(
+          Object.entries(this.formData).filter(
+            ([key, value]) => value !== this.originalData[key as keyof UserPreferences],
+          ),
+        ) as Partial<UserPreferences>
+        const saved = await this.savePreferencesToServer(changed)
         if (saved) {
           this.originalData = { ...saved }
           this.formData = { ...saved }
@@ -517,6 +662,21 @@ export default defineComponent({
         font-size: 0.85rem;
         color: var(--color-text-maxcontrast);
         line-height: 1.4;
+      }
+
+      &.digest-schedule {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+
+        .digest-schedule__field {
+          min-width: 200px;
+        }
+
+        .digest-schedule__hint {
+          flex-basis: 100%;
+          margin-top: 0;
+        }
       }
     }
 

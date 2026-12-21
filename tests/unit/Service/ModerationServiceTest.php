@@ -18,6 +18,7 @@ use OCA\Forum\Db\ThreadBanMapper;
 use OCA\Forum\Db\ThreadMapper;
 use OCA\Forum\Db\ThreadModeratorMapper;
 use OCA\Forum\Db\ThreadSubscriptionMapper;
+use OCA\Forum\Db\UserEventMapper;
 use OCA\Forum\Service\ModerationService;
 use OCA\Forum\Service\NotificationService;
 use OCA\Forum\Service\StatsService;
@@ -51,6 +52,8 @@ class ModerationServiceTest extends TestCase {
 	private ThreadModeratorMapper $threadModeratorMapper;
 	/** @var ThreadBanMapper&MockObject */
 	private ThreadBanMapper $threadBanMapper;
+	/** @var UserEventMapper&MockObject */
+	private UserEventMapper $userEventMapper;
 	/** @var NotificationService&MockObject */
 	private NotificationService $notificationService;
 	/** @var IDBConnection&MockObject */
@@ -70,6 +73,7 @@ class ModerationServiceTest extends TestCase {
 		$this->draftMapper = $this->createMock(DraftMapper::class);
 		$this->threadModeratorMapper = $this->createMock(ThreadModeratorMapper::class);
 		$this->threadBanMapper = $this->createMock(ThreadBanMapper::class);
+		$this->userEventMapper = $this->createMock(UserEventMapper::class);
 		$this->notificationService = $this->createMock(NotificationService::class);
 		$this->db = $this->createMock(IDBConnection::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
@@ -86,6 +90,7 @@ class ModerationServiceTest extends TestCase {
 			$this->draftMapper,
 			$this->threadModeratorMapper,
 			$this->threadBanMapper,
+			$this->userEventMapper,
 			$this->notificationService,
 			$this->db,
 			$this->logger,
@@ -234,6 +239,7 @@ class ModerationServiceTest extends TestCase {
 			->with(Bookmark::ENTITY_TYPE_THREAD, 1);
 		$this->readMarkerMapper->expects($this->once())->method('deleteByThreadId')->with(1);
 		$this->threadSubscriptionMapper->expects($this->once())->method('deleteByThreadId')->with(1);
+		$this->userEventMapper->expects($this->once())->method('deleteByThreadId')->with(1);
 		$this->draftMapper->expects($this->once())
 			->method('deleteByEntityTypeAndParentId')
 			->with(Draft::ENTITY_TYPE_POST, 1);
@@ -304,6 +310,7 @@ class ModerationServiceTest extends TestCase {
 		$this->bookmarkMapper->expects($this->once())
 			->method('deleteByEntityTypeAndIds')
 			->with(Bookmark::ENTITY_TYPE_POST, [10]);
+		$this->userEventMapper->expects($this->once())->method('deleteByPostIds')->with([10]);
 		$this->postMapper->expects($this->once())->method('deleteByIds')->with([10]);
 		$this->postMapper->expects($this->never())->method('purge');
 		$this->statsService->expects($this->never())->method('rebuildThreadStats');

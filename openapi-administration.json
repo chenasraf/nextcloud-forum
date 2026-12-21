@@ -1021,6 +1021,10 @@
             "description": "Controller for forum users Note: Forum users are automatically created on first post/thread"
         },
         {
+            "name": "inbox",
+            "description": "The \"For you\" page: mentions, replies to your posts and subscribed threads with unread posts"
+        },
+        {
             "name": "thread_moderation",
             "description": "A thread's owner, co-moderators and bans"
         }

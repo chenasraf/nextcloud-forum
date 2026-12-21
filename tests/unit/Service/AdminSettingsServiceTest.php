@@ -35,7 +35,7 @@ class AdminSettingsServiceTest extends TestCase {
 	}
 
 	public function testGetAllSettingsReturnsAllSettings(): void {
-		$this->config->expects($this->exactly(2))
+		$this->config->expects($this->exactly(3))
 			->method('getAppValueString')
 			->willReturnCallback(function ($key, $default, $lazy) {
 				return match ($key) {
@@ -68,8 +68,9 @@ class AdminSettingsServiceTest extends TestCase {
 		$result = $this->service->getAllSettings();
 
 		$this->assertIsArray($result);
-		$this->assertCount(11, $result);
+		$this->assertCount(12, $result);
 		$this->assertSame(3, $result[AdminSettingsService::SETTING_MAX_REPLY_DEPTH]);
+		$this->assertSame('instant', $result[AdminSettingsService::SETTING_DEFAULT_NOTIFY_FREQUENCY]);
 		$this->assertEquals('My Forum', $result[AdminSettingsService::SETTING_TITLE]);
 		$this->assertEquals('Welcome!', $result[AdminSettingsService::SETTING_SUBTITLE]);
 		$this->assertTrue($result[AdminSettingsService::SETTING_ALLOW_GUEST_ACCESS]);
@@ -219,7 +220,7 @@ class AdminSettingsServiceTest extends TestCase {
 			->with(AdminSettingsService::SETTING_ALLOW_GUEST_ACCESS, true, true)
 			->willReturn(true);
 
-		$this->config->expects($this->exactly(2))
+		$this->config->expects($this->exactly(3))
 			->method('getAppValueString')
 			->willReturnCallback(function ($key, $default, $lazy) use ($settings) {
 				return match ($key) {
@@ -270,7 +271,7 @@ class AdminSettingsServiceTest extends TestCase {
 			->with(AdminSettingsService::SETTING_TITLE, 'Updated Title', true)
 			->willReturn(true);
 
-		$this->config->expects($this->exactly(2))
+		$this->config->expects($this->exactly(3))
 			->method('getAppValueString')
 			->willReturnCallback(function ($key, $default, $lazy) {
 				return match ($key) {
@@ -333,5 +334,25 @@ class AdminSettingsServiceTest extends TestCase {
 			->willReturn(true);
 
 		$this->service->setSetting($key, 123);
+	}
+
+	public function testSetSettingStoresDefaultNotifyFrequency(): void {
+		$this->config->expects($this->once())
+			->method('setAppValueString')
+			->with(AdminSettingsService::SETTING_DEFAULT_NOTIFY_FREQUENCY, 'daily', true)
+			->willReturn(true);
+
+		$this->service->setSetting(AdminSettingsService::SETTING_DEFAULT_NOTIFY_FREQUENCY, 'daily');
+	}
+
+	public function testUpdateSettingsRejectsUnknownNotifyFrequencyBeforeWritingAnything(): void {
+		$this->config->expects($this->never())->method('setAppValueString');
+
+		$this->expectException(\InvalidArgumentException::class);
+
+		$this->service->updateSettings([
+			AdminSettingsService::SETTING_TITLE => 'New Title',
+			AdminSettingsService::SETTING_DEFAULT_NOTIFY_FREQUENCY => 'hourly',
+		]);
 	}
 }

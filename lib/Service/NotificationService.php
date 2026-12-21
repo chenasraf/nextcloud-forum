@@ -10,8 +10,11 @@ namespace OCA\Forum\Service;
 use OCA\Forum\Db\Post;
 use OCA\Forum\Db\PostMapper;
 use OCA\Forum\Db\ReadMarkerMapper;
+use OCA\Forum\Db\Thread;
 use OCA\Forum\Db\ThreadMapper;
 use OCA\Forum\Db\ThreadSubscriptionMapper;
+use OCA\Forum\Db\UserEvent;
+use OCA\Forum\Db\UserEventMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
@@ -28,16 +31,36 @@ class NotificationService {
 		private IURLGenerator $urlGenerator,
 		private IUserManager $userManager,
 		private UserPreferencesService $userPreferencesService,
+		private UserEventMapper $userEventMapper,
 		private LoggerInterface $logger,
 	) {
 	}
 
 	/**
+	 * Whether a notification of this kind waits for the account's next digest
+	 * instead of being delivered now
+	 *
+	 * @param string $kind UserEvent::TYPE_MENTION, UserEvent::TYPE_REPLY or 'thread'
+	 */
+	private function isDeferred(string $userId, string $kind): bool {
+		$frequency = $this->userPreferencesService->getPreference($userId, UserPreferencesService::PREF_NOTIFY_FREQUENCY);
+		if ($frequency === UserPreferencesService::FREQUENCY_INSTANT) {
+			return false;
+		}
+		if ($kind === UserEvent::TYPE_MENTION
+			&& (bool)$this->userPreferencesService->getPreference($userId, UserPreferencesService::PREF_NOTIFY_MENTIONS_INSTANTLY)) {
+			return false;
+		}
+		return true;
+	}
+
+	/**
 	 * Notify the author of a post that someone replied directly to it.
 	 *
-	 * Skipped for self-replies, for guest authors, when the author turned the
-	 * preference off, and when the reply mentions the author (the mention
-	 * notification already covers it).
+	 * Skipped for self-replies, for guest authors, and when the reply mentions
+	 * the author (the mention notification already covers it). The reply is
+	 * recorded in the author's inbox even when they turned the preference off;
+	 * it then shows on their "For you" page but is never sent as a notification.
 	 *
 	 * @param array<string> $mentionedUserIds Users mentioned in the reply
 	 */
@@ -51,10 +74,6 @@ class NotificationService {
 			return;
 		}
 
-		if (!(bool)$this->userPreferencesService->getPreference($recipientId, UserPreferencesService::PREF_NOTIFY_POST_REPLIES)) {
-			return;
-		}
-
 		try {
 			$thread = $this->threadMapper->find($reply->getThreadId());
 		} catch (\Exception $e) {
@@ -65,6 +84,26 @@ class NotificationService {
 			return;
 		}
 
+		$wantsReplies = (bool)$this->userPreferencesService->getPreference($recipientId, UserPreferencesService::PREF_NOTIFY_POST_REPLIES);
+		$deliverNow = $wantsReplies && !$this->isDeferred($recipientId, UserEvent::TYPE_REPLY);
+		$now = time();
+
+		$this->userEventMapper->record(
+			$recipientId,
+			UserEvent::TYPE_REPLY,
+			$reply->getId(),
+			$thread->getId(),
+			$authorId,
+			$now,
+			$wantsReplies && !$deliverNow ? null : $now,
+		);
+
+		if ($deliverNow) {
+			$this->sendPostReplyNotification($recipientId, $reply->getId(), $parent->getId(), $thread, $authorId, new \DateTime());
+		}
+	}
+
+	private function sendPostReplyNotification(string $recipientId, int $postId, ?int $parentPostId, Thread $thread, string $authorId, \DateTimeInterface $at): void {
 		$author = $this->userManager->get($authorId);
 		$authorDisplayName = $author ? $author->getDisplayName() : $authorId;
 
@@ -73,21 +112,68 @@ class NotificationService {
 		$notification = $this->notificationManager->createNotification();
 		$notification->setApp('forum')
 			->setUser($recipientId)
-			->setDateTime(new \DateTime())
-			->setObject('post_reply', (string)$reply->getId())
+			->setDateTime($at)
+			->setObject('post_reply', (string)$postId)
 			->setSubject('post_reply', [
-				'postId' => $reply->getId(),
-				'parentPostId' => $parent->getId(),
+				'postId' => $postId,
+				'parentPostId' => $parentPostId,
 				'threadId' => $thread->getId(),
 				'threadTitle' => $thread->getTitle(),
 				'threadSlug' => $thread->getSlug(),
 				'authorId' => $authorId,
 				'authorDisplayName' => $authorDisplayName,
 			])
-			->setLink($this->generatePostLink($thread->getSlug(), $thread->getId(), $reply->getId()))
+			->setLink($this->generatePostLink($thread->getSlug(), $thread->getId(), $postId))
 			->setIcon($iconUrl);
 
 		$this->notificationManager->notify($notification);
+	}
+
+	/**
+	 * Send the notification for an inbox event that waited for a digest
+	 *
+	 * It carries the time the event happened, so the bell and the email show
+	 * when it took place rather than when the digest went out.
+	 */
+	public function sendDigestEvent(UserEvent $event): void {
+		$thread = $this->threadMapper->find($event->getThreadId());
+		$at = (new \DateTime())->setTimestamp($event->getCreatedAt());
+
+		if ($event->getEventType() === UserEvent::TYPE_MENTION) {
+			$author = $this->userManager->get($event->getActorId());
+			$this->createMentionNotification(
+				$event->getUserId(),
+				$event->getPostId(),
+				$thread->getId(),
+				$thread->getTitle(),
+				$thread->getSlug(),
+				$event->getActorId(),
+				$author ? $author->getDisplayName() : $event->getActorId(),
+				$at,
+			);
+			return;
+		}
+
+		$post = $this->postMapper->find($event->getPostId());
+		$this->sendPostReplyNotification($event->getUserId(), $event->getPostId(), $post->getParentPostId(), $thread, $event->getActorId(), $at);
+	}
+
+	/**
+	 * Send the digest notification for a subscribed thread with unread posts
+	 *
+	 * It carries the time of the thread's newest post.
+	 */
+	public function sendDigestThread(string $userId, Thread $thread, int $unreadCount): void {
+		$at = (new \DateTime())->setTimestamp($thread->getLastReplyAt() ?? $thread->getCreatedAt());
+		$this->createOrUpdateNotification(
+			$userId,
+			$thread->getId(),
+			(int)$thread->getLastPostId(),
+			$thread->getTitle(),
+			$thread->getSlug(),
+			$at,
+			$unreadCount,
+		);
 	}
 
 	/**
@@ -127,6 +213,11 @@ class NotificationService {
 				continue;
 			}
 
+			// The digest works out which threads have news when it is released
+			if ($this->isDeferred($userId, 'thread')) {
+				continue;
+			}
+
 			// Create or update notification (collating multiple posts)
 			$this->createOrUpdateNotification($userId, $threadId, $postId, $thread->getTitle(), $thread->getSlug());
 		}
@@ -144,9 +235,8 @@ class NotificationService {
 	 * Create or update a notification for a user about a thread
 	 * This allows collating multiple posts into a single notification
 	 */
-	private function createOrUpdateNotification(string $userId, int $threadId, int $postId, string $threadTitle, string $threadSlug): void {
-		// Calculate the number of unread posts
-		$postCount = $this->getUnreadPostCount($userId, $threadId);
+	private function createOrUpdateNotification(string $userId, int $threadId, int $postId, string $threadTitle, string $threadSlug, ?\DateTimeInterface $at = null, ?int $postCount = null): void {
+		$postCount ??= $this->getUnreadPostCount($userId, $threadId);
 
 		// Mark existing notifications for this thread/user as processed (to update them)
 		$existingNotification = $this->notificationManager->createNotification();
@@ -166,7 +256,7 @@ class NotificationService {
 
 		$notification->setApp('forum')
 			->setUser($userId)
-			->setDateTime(new \DateTime())
+			->setDateTime($at ?? new \DateTime())
 			->setObject('thread', (string)$threadId)
 			->setSubject('new_posts', [
 				'threadId' => $threadId,
@@ -329,15 +419,22 @@ class NotificationService {
 				continue;
 			}
 
-			$this->createMentionNotification(
-				$userId,
-				$postId,
-				$threadId,
-				$thread->getTitle(),
-				$thread->getSlug(),
-				$authorId,
-				$authorDisplayName
-			);
+			$deliverNow = !$this->isDeferred($userId, UserEvent::TYPE_MENTION);
+			$now = time();
+			$this->userEventMapper->record($userId, UserEvent::TYPE_MENTION, $postId, $threadId, $authorId, $now, $deliverNow ? $now : null);
+
+			if ($deliverNow) {
+				$this->createMentionNotification(
+					$userId,
+					$postId,
+					$threadId,
+					$thread->getTitle(),
+					$thread->getSlug(),
+					$authorId,
+					$authorDisplayName,
+					new \DateTime(),
+				);
+			}
 		}
 	}
 
@@ -369,6 +466,7 @@ class NotificationService {
 		// Remove notifications for removed mentions
 		foreach ($removedMentions as $userId) {
 			$this->dismissMentionNotification($userId, $postId, $authorId);
+			$this->userEventMapper->deleteByUserTypeAndPost($userId, UserEvent::TYPE_MENTION, $postId);
 		}
 	}
 
@@ -388,6 +486,7 @@ class NotificationService {
 		string $threadSlug,
 		string $authorId,
 		string $authorDisplayName,
+		\DateTimeInterface $at,
 	): void {
 		// Object ID includes author to scope notifications per mentioning user
 		$objectId = $authorId . '_' . $postId;
@@ -410,7 +509,7 @@ class NotificationService {
 
 		$notification->setApp('forum')
 			->setUser($userId)
-			->setDateTime(new \DateTime())
+			->setDateTime($at)
 			->setObject('post_mention', $objectId)
 			->setSubject('mention', [
 				'postId' => $postId,

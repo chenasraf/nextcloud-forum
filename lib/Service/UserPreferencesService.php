@@ -9,7 +9,9 @@ namespace OCA\Forum\Service;
 
 use OCA\Forum\AppInfo\Application;
 use OCA\Forum\Db\ForumUserMapper;
+use OCA\Forum\Db\UserEventMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
 use Psr\Log\LoggerInterface;
@@ -45,9 +47,40 @@ class UserPreferencesService {
 	/** Preference key for what the unread counters next to categories and threads count: 'off' or 'threads' */
 	public const PREF_SHOW_UNREAD_COUNTS = 'show_unread_counts';
 
+	/** Preference key for how often forum notifications are delivered: 'instant', 'daily' or 'weekly' */
+	public const PREF_NOTIFY_FREQUENCY = 'notify_frequency';
+
+	/** Preference key for the hour (0-23, in the account's timezone) a digest is released */
+	public const PREF_DIGEST_HOUR = 'digest_hour';
+
+	/** Preference key for the ISO weekday (1 = Monday … 7 = Sunday) a weekly digest is released */
+	public const PREF_DIGEST_WEEKDAY = 'digest_weekday';
+
+	/** Preference key for delivering mentions instantly even when other notifications wait for a digest */
+	public const PREF_NOTIFY_MENTIONS_INSTANTLY = 'notify_mentions_instantly';
+
+	/** Preference key for the time of the newest "For you" item the banner was hidden for */
+	public const PREF_FOR_YOU_BANNER_DISMISSED_AT = 'for_you_banner_dismissed_at';
+
+	public const FREQUENCY_INSTANT = 'instant';
+	public const FREQUENCY_DAILY = 'daily';
+	public const FREQUENCY_WEEKLY = 'weekly';
+	public const FREQUENCIES = [self::FREQUENCY_INSTANT, self::FREQUENCY_DAILY, self::FREQUENCY_WEEKLY];
+
+	/** Config key (not a preference) for when the account's last digest was released */
+	public const CONFIG_LAST_DIGEST_AT = 'last_digest_at';
+
 	/** @var array<string, list<string>> Allowed values for preferences restricted to a fixed set */
 	private const ALLOWED_VALUES = [
 		self::PREF_SHOW_UNREAD_COUNTS => ['off', 'threads'],
+		self::PREF_NOTIFY_FREQUENCY => self::FREQUENCIES,
+	];
+
+	/** @var array<string, array{int, int}> Inclusive ranges for integer preferences */
+	private const INT_RANGES = [
+		self::PREF_DIGEST_HOUR => [0, 23],
+		self::PREF_DIGEST_WEEKDAY => [1, 7],
+		self::PREF_FOR_YOU_BANNER_DISMISSED_AT => [0, PHP_INT_MAX],
 	];
 
 	/** @var array<string, mixed> Default preference values */
@@ -62,6 +95,12 @@ class UserPreferencesService {
 		self::PREF_UPLOAD_BEHAVIOR => 'configured',
 		self::PREF_NOTIFY_POST_REPLIES => true,
 		self::PREF_SHOW_UNREAD_COUNTS => 'threads',
+		// Resolved from the Administration default when the account has not chosen
+		self::PREF_NOTIFY_FREQUENCY => null,
+		self::PREF_DIGEST_HOUR => 8,
+		self::PREF_DIGEST_WEEKDAY => 1,
+		self::PREF_NOTIFY_MENTIONS_INSTANTLY => true,
+		self::PREF_FOR_YOU_BANNER_DISMISSED_AT => 0,
 	];
 
 	/** @var array<string> List of valid preference keys */
@@ -76,6 +115,11 @@ class UserPreferencesService {
 		self::PREF_UPLOAD_BEHAVIOR,
 		self::PREF_NOTIFY_POST_REPLIES,
 		self::PREF_SHOW_UNREAD_COUNTS,
+		self::PREF_NOTIFY_FREQUENCY,
+		self::PREF_DIGEST_HOUR,
+		self::PREF_DIGEST_WEEKDAY,
+		self::PREF_NOTIFY_MENTIONS_INSTANTLY,
+		self::PREF_FOR_YOU_BANNER_DISMISSED_AT,
 	];
 
 	/** @var array<string> Keys stored in forum_users table instead of config */
@@ -87,6 +131,9 @@ class UserPreferencesService {
 		private IConfig $config,
 		private ForumUserMapper $forumUserMapper,
 		private IRootFolder $rootFolder,
+		private AdminSettingsService $adminSettingsService,
+		private UserEventMapper $userEventMapper,
+		private ITimeFactory $timeFactory,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -113,6 +160,9 @@ class UserPreferencesService {
 			$preferences[self::PREF_UPLOAD_DIRECTORY_FOLDER_ID] ?? null,
 			(string)($preferences[self::PREF_UPLOAD_DIRECTORY] ?? self::DEFAULTS[self::PREF_UPLOAD_DIRECTORY]),
 		);
+
+		// Derived field: the timezone digest times are in. Read-only.
+		$preferences['digest_timezone'] = $this->getTimezone($userId)->getName();
 
 		return $preferences;
 	}
@@ -161,6 +211,13 @@ class UserPreferencesService {
 		// Handle keys stored in forum_users table
 		if (in_array($key, self::FORUM_USER_KEYS, true)) {
 			return $this->getForumUserValue($userId, $key);
+		}
+
+		if ($key === self::PREF_NOTIFY_FREQUENCY) {
+			$value = $this->config->getUserValue($userId, Application::APP_ID, $key, '');
+			return in_array($value, self::FREQUENCIES, true)
+				? $value
+				: (string)$this->adminSettingsService->getSetting(AdminSettingsService::SETTING_DEFAULT_NOTIFY_FREQUENCY);
 		}
 
 		$default = self::DEFAULTS[$key] ?? null;
@@ -226,8 +283,63 @@ class UserPreferencesService {
 			return;
 		}
 
+		if (isset(self::INT_RANGES[$key])) {
+			$value = (int)$value;
+		}
+
+		if ($key === self::PREF_NOTIFY_FREQUENCY) {
+			$this->changeNotifyFrequency($userId, (string)$value);
+			return;
+		}
+
 		$stringValue = $this->stringifyValue($value);
 		$this->config->setUserValue($userId, Application::APP_ID, $key, $stringValue);
+	}
+
+	/**
+	 * Store a new notification frequency
+	 *
+	 * Any change restarts the digest clock, so the first digest after the change
+	 * only covers what happened since. Switching to instant also drops whatever
+	 * was waiting for a digest: it stays on the "For you" page but is never
+	 * sent as a notification.
+	 */
+	private function changeNotifyFrequency(string $userId, string $frequency): void {
+		$previous = $this->getPreference($userId, self::PREF_NOTIFY_FREQUENCY);
+		$this->config->setUserValue($userId, Application::APP_ID, self::PREF_NOTIFY_FREQUENCY, $frequency);
+		if ($previous === $frequency) {
+			return;
+		}
+
+		$now = $this->timeFactory->getTime();
+		$this->setLastDigestAt($userId, $now);
+		if ($frequency === self::FREQUENCY_INSTANT) {
+			$this->userEventMapper->markPendingNotified($userId, $now);
+		}
+	}
+
+	/**
+	 * The timezone Nextcloud recorded from the account's browser, or the server's when there is none
+	 */
+	public function getTimezone(string $userId): \DateTimeZone {
+		$name = $this->config->getUserValue($userId, 'core', 'timezone', '');
+		try {
+			return new \DateTimeZone($name !== '' ? $name : date_default_timezone_get());
+		} catch (\Exception) {
+			return new \DateTimeZone(date_default_timezone_get());
+		}
+	}
+
+	/**
+	 * When the account's last digest was released, or null if none was yet
+	 */
+	public function getLastDigestAt(string $userId): ?int {
+		$value = $this->config->getUserValue($userId, Application::APP_ID, self::CONFIG_LAST_DIGEST_AT, '');
+		return $value === '' ? null : (int)$value;
+	}
+
+	public function setLastDigestAt(string $userId, int $timestamp): void {
+		$this->config->setUserValue($userId, Application::APP_ID, self::CONFIG_LAST_DIGEST_AT, (string)$timestamp);
 	}
 
 	/**
@@ -237,6 +349,14 @@ class UserPreferencesService {
 		$allowed = self::ALLOWED_VALUES[$key] ?? null;
 		if ($allowed !== null && !in_array($value, $allowed, true)) {
 			throw new \InvalidArgumentException("Invalid value for preference $key");
+		}
+
+		$range = self::INT_RANGES[$key] ?? null;
+		if ($range !== null) {
+			$isInteger = is_int($value) || (is_string($value) && preg_match('/^\d+$/', $value) === 1);
+			if (!$isInteger || (int)$value < $range[0] || (int)$value > $range[1]) {
+				throw new \InvalidArgumentException("Invalid value for preference $key");
+			}
 		}
 	}
 

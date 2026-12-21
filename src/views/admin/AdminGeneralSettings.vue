@@ -66,6 +66,22 @@
           </div>
         </FormSection>
 
+        <FormSection :title="strings.notificationsTitle" :subtitle="strings.notificationsDesc">
+          <div class="form-group">
+            <NcCheckboxRadioSwitch
+              v-for="option in frequencyOptions"
+              :key="option.value"
+              v-model="formData.default_notify_frequency"
+              :value="option.value"
+              name="default_notify_frequency"
+              type="radio"
+            >
+              {{ option.label }}
+            </NcCheckboxRadioSwitch>
+            <p class="hint">{{ strings.defaultNotifyFrequencyHint }}</p>
+          </div>
+        </FormSection>
+
         <FormSection :title="strings.editHistoryTitle" :subtitle="strings.editHistoryDesc">
           <div class="form-group">
             <NcCheckboxRadioSwitch v-model="formData.public_edit_history" type="switch">
@@ -171,6 +187,7 @@ interface Settings {
   max_reply_depth: number
   enable_thread_summaries: boolean
   thread_owner_moderation: boolean
+  default_notify_frequency: 'instant' | 'daily' | 'weekly'
 }
 
 export default defineComponent({
@@ -212,6 +229,7 @@ export default defineComponent({
         max_reply_depth: 5,
         enable_thread_summaries: true,
         thread_owner_moderation: false,
+        default_notify_frequency: 'instant',
       } as Settings,
       formData: {
         title: '',
@@ -224,6 +242,7 @@ export default defineComponent({
         max_reply_depth: 5,
         enable_thread_summaries: true,
         thread_owner_moderation: false,
+        default_notify_frequency: 'instant',
       } as Settings,
 
       strings: {
@@ -253,6 +272,15 @@ export default defineComponent({
         threadOwnerModerationHint: t(
           'forum',
           'When enabled, the owner of a thread can lock it, delete replies in it, ban people from replying, pick co-moderators and hand the thread to someone else. Co-moderators can lock the thread, delete replies and ban people. Category moderators keep full control. Each category can override this setting.',
+        ),
+        notificationsTitle: t('forum', 'Notifications'),
+        notificationsDesc: t(
+          'forum',
+          'How often forum notifications are delivered to accounts that have not chosen themselves',
+        ),
+        defaultNotifyFrequencyHint: t(
+          'forum',
+          'With a digest, notifications wait and arrive together once a day or once a week, at the time each account picks (08:00 on Monday unless they change it). Accounts can always choose differently in their preferences.',
         ),
         editHistoryTitle: t('forum', 'Edit history'),
         editHistoryDesc: t('forum', 'Control who can view the edit history of posts'),
@@ -300,6 +328,13 @@ export default defineComponent({
     }
   },
   computed: {
+    frequencyOptions(): { value: Settings['default_notify_frequency']; label: string }[] {
+      return [
+        { value: 'instant', label: t('forum', 'Instantly') },
+        { value: 'daily', label: t('forum', 'In a daily digest') },
+        { value: 'weekly', label: t('forum', 'In a weekly digest') },
+      ]
+    },
     hasChanges(): boolean {
       return (
         this.formData.title !== this.originalData.title ||
@@ -313,7 +348,8 @@ export default defineComponent({
           this.originalData.count_subcategory_in_category_counts ||
         this.formData.max_reply_depth !== this.originalData.max_reply_depth ||
         this.formData.enable_thread_summaries !== this.originalData.enable_thread_summaries ||
-        this.formData.thread_owner_moderation !== this.originalData.thread_owner_moderation
+        this.formData.thread_owner_moderation !== this.originalData.thread_owner_moderation ||
+        this.formData.default_notify_frequency !== this.originalData.default_notify_frequency
       )
     },
   },

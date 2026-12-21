@@ -102,6 +102,23 @@ class ThreadSubscriptionMapper extends QBMapper {
 	}
 
 	/**
+	 * Every account subscribed to at least one thread
+	 *
+	 * @return list<string>
+	 */
+	public function findDistinctUserIds(): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->selectDistinct('user_id')->from($this->getTableName());
+		$result = $qb->executeQuery();
+		$ids = [];
+		while (($row = $result->fetch()) !== false) {
+			$ids[] = (string)$row['user_id'];
+		}
+		$result->closeCursor();
+		return $ids;
+	}
+
+	/**
 	 * Subscribe a user to a thread
 	 */
 	public function subscribe(string $userId, int $threadId): ThreadSubscription {

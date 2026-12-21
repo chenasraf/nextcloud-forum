@@ -20,6 +20,8 @@
     <div class="categories-view">
       <PageHeader :title="forumTitle" :subtitle="forumSubtitle" :loading="settingsLoading" />
 
+      <ForYouBanner v-if="userId !== null" class="mt-16" />
+
       <!-- Loading state -->
       <div class="center mt-16" v-if="loading">
         <NcLoadingIcon :size="32" />
@@ -66,6 +68,7 @@ import AppToolbar from '@/components/AppToolbar'
 import PageWrapper from '@/components/PageWrapper'
 import PageHeader from '@/components/PageHeader'
 import CategoryCard from '@/components/CategoryCard'
+import ForYouBanner from '@/components/ForYouBanner'
 import RefreshIcon from '@icons/Refresh.vue'
 import { useCategories } from '@/composables/useCategories'
 import { usePublicSettings } from '@/composables/usePublicSettings'
@@ -84,6 +87,7 @@ export default defineComponent({
     PageWrapper,
     PageHeader,
     CategoryCard,
+    ForYouBanner,
     RefreshIcon,
   },
   setup() {

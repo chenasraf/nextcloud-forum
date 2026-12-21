@@ -223,14 +223,16 @@ class AdminController extends OCSController {
 	 * @param int|null $max_reply_depth How many levels replies can nest below a top-level reply (0-10, 0 disables nested replies)
 	 * @param bool|null $enable_thread_summaries Whether people can summarize threads with the AI provider configured in Nextcloud
 	 * @param bool|null $thread_owner_moderation Whether thread owners moderate their own threads in categories that do not set it themselves
-	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
+	 * @param 'instant'|'daily'|'weekly'|null $default_notify_frequency How often forum notifications are delivered to accounts that have not chosen
+	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array{error: string}, array{}>
 	 *
 	 * 200: Settings updated
+	 * 400: Invalid setting value
 	 */
 	#[NoAdminRequired]
 	#[RequirePermission('canAccessAdminTools')]
 	#[ApiRoute(verb: 'PUT', url: '/api/admin/settings')]
-	public function updateSettings(?string $title = null, ?string $subtitle = null, ?bool $allow_guest_access = null, ?bool $public_edit_history = null, ?bool $allow_edit_history_user_override = null, ?bool $enable_signatures = null, ?bool $count_subcategory_in_category_counts = null, ?int $max_reply_depth = null, ?bool $enable_thread_summaries = null, ?bool $thread_owner_moderation = null): DataResponse {
+	public function updateSettings(?string $title = null, ?string $subtitle = null, ?bool $allow_guest_access = null, ?bool $public_edit_history = null, ?bool $allow_edit_history_user_override = null, ?bool $enable_signatures = null, ?bool $count_subcategory_in_category_counts = null, ?int $max_reply_depth = null, ?bool $enable_thread_summaries = null, ?bool $thread_owner_moderation = null, ?string $default_notify_frequency = null): DataResponse {
 		try {
 			// Build settings array with only non-null values
 			$settingsToUpdate = [];
@@ -264,10 +266,15 @@ class AdminController extends OCSController {
 			if ($thread_owner_moderation !== null) {
 				$settingsToUpdate[AdminSettingsService::SETTING_THREAD_OWNER_MODERATION] = $thread_owner_moderation;
 			}
+			if ($default_notify_frequency !== null) {
+				$settingsToUpdate[AdminSettingsService::SETTING_DEFAULT_NOTIFY_FREQUENCY] = $default_notify_frequency;
+			}
 
 			// Update settings and return all settings
 			$settings = $this->settingsService->updateSettings($settingsToUpdate);
 			return new DataResponse($settings);
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (\Exception $e) {
 			$this->logger->error('Error updating settings: ' . $e->getMessage());
 			return new DataResponse(['error' => 'Failed to update settings'], Http::STATUS_INTERNAL_SERVER_ERROR);

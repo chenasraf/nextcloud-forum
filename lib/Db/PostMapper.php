@@ -135,6 +135,23 @@ class PostMapper extends QBMapper {
 	}
 
 	/**
+	 * Posts created at or after a time, including soft-deleted ones, in ID order after a given ID
+	 *
+	 * @return array<Post>
+	 */
+	public function findCreatedSince(int $since, int $afterId, int $limit): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->gte('created_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->gt('id', $qb->createNamedParameter($afterId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNull('purged_at'))
+			->orderBy('id', 'ASC')
+			->setMaxResults($limit);
+		return $this->findEntities($qb);
+	}
+
+	/**
 	 * @return array<Post>
 	 */
 	public function findAll(): array {

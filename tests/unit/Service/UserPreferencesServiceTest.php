@@ -6,8 +6,11 @@ namespace OCA\Forum\Tests\Service;
 
 use OCA\Forum\AppInfo\Application;
 use OCA\Forum\Db\ForumUserMapper;
+use OCA\Forum\Db\UserEventMapper;
+use OCA\Forum\Service\AdminSettingsService;
 use OCA\Forum\Service\UserPreferencesService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -22,6 +25,12 @@ class UserPreferencesServiceTest extends TestCase {
 	private ForumUserMapper $forumUserMapper;
 	/** @var IRootFolder&MockObject */
 	private IRootFolder $rootFolder;
+	/** @var AdminSettingsService&MockObject */
+	private AdminSettingsService $adminSettingsService;
+	/** @var UserEventMapper&MockObject */
+	private UserEventMapper $userEventMapper;
+	/** @var ITimeFactory&MockObject */
+	private ITimeFactory $timeFactory;
 	/** @var LoggerInterface&MockObject */
 	private LoggerInterface $logger;
 
@@ -29,6 +38,13 @@ class UserPreferencesServiceTest extends TestCase {
 		$this->config = $this->createMock(IConfig::class);
 		$this->forumUserMapper = $this->createMock(ForumUserMapper::class);
 		$this->rootFolder = $this->createMock(IRootFolder::class);
+		$this->adminSettingsService = $this->createMock(AdminSettingsService::class);
+		$this->adminSettingsService->method('getSetting')
+			->with(AdminSettingsService::SETTING_DEFAULT_NOTIFY_FREQUENCY)
+			->willReturn(UserPreferencesService::FREQUENCY_INSTANT);
+		$this->userEventMapper = $this->createMock(UserEventMapper::class);
+		$this->timeFactory = $this->createMock(ITimeFactory::class);
+		$this->timeFactory->method('getTime')->willReturn(1700000000);
 		$this->logger = $this->createMock(LoggerInterface::class);
 
 		// By default, mock no forum user (no signature)
@@ -39,6 +55,9 @@ class UserPreferencesServiceTest extends TestCase {
 			$this->config,
 			$this->forumUserMapper,
 			$this->rootFolder,
+			$this->adminSettingsService,
+			$this->userEventMapper,
+			$this->timeFactory,
 			$this->logger
 		);
 	}
@@ -47,10 +66,14 @@ class UserPreferencesServiceTest extends TestCase {
 		$userId = 'user1';
 
 		// Only config-based preferences (signature is from forum_users)
-		$this->config->expects($this->exactly(9))
+		$this->config->expects($this->exactly(15))
 			->method('getUserValue')
 			->willReturnCallback(function ($uid, $appId, $key, $default) use ($userId) {
 				$this->assertEquals($userId, $uid);
+				if ($appId === 'core') {
+					$this->assertSame('timezone', $key);
+					return 'Europe/Paris';
+				}
 				$this->assertEquals(Application::APP_ID, $appId);
 
 				return match ($key) {
@@ -70,8 +93,9 @@ class UserPreferencesServiceTest extends TestCase {
 		$result = $this->service->getAllPreferences($userId);
 
 		$this->assertIsArray($result);
-		// 10 stored keys + 1 derived `upload_directory_resolved_path` = 11
-		$this->assertCount(11, $result);
+		// 15 stored keys + derived `upload_directory_resolved_path` and `digest_timezone` = 17
+		$this->assertCount(17, $result);
+		$this->assertSame('Europe/Paris', $result['digest_timezone']);
 		$this->assertFalse($result[UserPreferencesService::PREF_NOTIFY_POST_REPLIES]);
 		$this->assertSame('off', $result[UserPreferencesService::PREF_SHOW_UNREAD_COUNTS]);
 		$this->assertTrue($result[UserPreferencesService::PREF_AUTO_SUBSCRIBE_CREATED_THREADS]);
@@ -192,10 +216,14 @@ class UserPreferencesServiceTest extends TestCase {
 				}
 			});
 
-		$this->config->expects($this->exactly(9))
+		$this->config->expects($this->exactly(15))
 			->method('getUserValue')
 			->willReturnCallback(function ($uid, $appId, $key, $default) use ($userId) {
 				$this->assertEquals($userId, $uid);
+				if ($appId === 'core') {
+					$this->assertSame('timezone', $key);
+					return 'Europe/Paris';
+				}
 				$this->assertEquals(Application::APP_ID, $appId);
 
 				return match ($key) {
@@ -213,7 +241,7 @@ class UserPreferencesServiceTest extends TestCase {
 		$result = $this->service->updatePreferences($userId, $preferences);
 
 		$this->assertIsArray($result);
-		$this->assertCount(11, $result);
+		$this->assertCount(17, $result);
 		$this->assertTrue($result[UserPreferencesService::PREF_NOTIFY_POST_REPLIES]);
 		$this->assertSame('threads', $result[UserPreferencesService::PREF_SHOW_UNREAD_COUNTS]);
 		$this->assertFalse($result[UserPreferencesService::PREF_AUTO_SUBSCRIBE_CREATED_THREADS]);
@@ -311,5 +339,115 @@ class UserPreferencesServiceTest extends TestCase {
 			UserPreferencesService::PREF_HIDE_EDIT_HISTORY => true,
 			UserPreferencesService::PREF_SHOW_UNREAD_COUNTS => true,
 		]);
+	}
+
+	/**
+	 * @param array<string, string> $stored
+	 */
+	private function storeUserValues(array $stored): void {
+		$this->config->method('getUserValue')
+			->willReturnCallback(fn ($uid, $appId, $key, $default) => $stored[$key] ?? $default);
+	}
+
+	public function testNotifyFrequencyFollowsAdministrationDefaultWhenUnset(): void {
+		$admin = $this->createMock(AdminSettingsService::class);
+		$admin->method('getSetting')->willReturn(UserPreferencesService::FREQUENCY_WEEKLY);
+		$service = new UserPreferencesService($this->config, $this->forumUserMapper, $this->rootFolder, $admin, $this->userEventMapper, $this->timeFactory, $this->logger);
+		$this->storeUserValues([]);
+
+		$this->assertSame('weekly', $service->getPreference('user1', UserPreferencesService::PREF_NOTIFY_FREQUENCY));
+	}
+
+	public function testTimezoneComesFromTheAccount(): void {
+		$this->config->method('getUserValue')
+			->with('user1', 'core', 'timezone', '')
+			->willReturn('Asia/Jerusalem');
+
+		$this->assertSame('Asia/Jerusalem', $this->service->getTimezone('user1')->getName());
+	}
+
+	public function testTimezoneFallsBackToServerWhenAccountHasNone(): void {
+		$this->config->method('getUserValue')->willReturn('');
+
+		$this->assertSame(date_default_timezone_get(), $this->service->getTimezone('user1')->getName());
+	}
+
+	public function testNotifyFrequencyPrefersAccountChoice(): void {
+		$this->storeUserValues([UserPreferencesService::PREF_NOTIFY_FREQUENCY => 'daily']);
+
+		$this->assertSame('daily', $this->service->getPreference('user1', UserPreferencesService::PREF_NOTIFY_FREQUENCY));
+	}
+
+	public function testSwitchingToDigestRestartsClockWithoutDroppingPending(): void {
+		$this->storeUserValues([]);
+		$written = [];
+		$this->config->method('setUserValue')
+			->willReturnCallback(function ($uid, $appId, $key, $value) use (&$written) {
+				$written[$key] = $value;
+			});
+		$this->userEventMapper->expects($this->never())->method('markPendingNotified');
+
+		$this->service->setPreference('user1', UserPreferencesService::PREF_NOTIFY_FREQUENCY, 'daily');
+
+		$this->assertSame('daily', $written[UserPreferencesService::PREF_NOTIFY_FREQUENCY]);
+		$this->assertSame('1700000000', $written[UserPreferencesService::CONFIG_LAST_DIGEST_AT]);
+	}
+
+	public function testSwitchingToInstantDropsPendingEvents(): void {
+		$this->storeUserValues([UserPreferencesService::PREF_NOTIFY_FREQUENCY => 'weekly']);
+		$this->userEventMapper->expects($this->once())
+			->method('markPendingNotified')
+			->with('user1', 1700000000);
+
+		$this->service->setPreference('user1', UserPreferencesService::PREF_NOTIFY_FREQUENCY, 'instant');
+	}
+
+	public function testKeepingTheSameFrequencyLeavesTheClockAlone(): void {
+		$this->storeUserValues([UserPreferencesService::PREF_NOTIFY_FREQUENCY => 'daily']);
+		$this->config->expects($this->once())
+			->method('setUserValue')
+			->with('user1', Application::APP_ID, UserPreferencesService::PREF_NOTIFY_FREQUENCY, 'daily');
+		$this->userEventMapper->expects($this->never())->method('markPendingNotified');
+
+		$this->service->setPreference('user1', UserPreferencesService::PREF_NOTIFY_FREQUENCY, 'daily');
+	}
+
+	public function testRejectsUnknownNotifyFrequency(): void {
+		$this->config->expects($this->never())->method('setUserValue');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service->setPreference('user1', UserPreferencesService::PREF_NOTIFY_FREQUENCY, 'hourly');
+	}
+
+	public function testStoresDigestHourFromNumericString(): void {
+		$this->config->expects($this->once())
+			->method('setUserValue')
+			->with('user1', Application::APP_ID, UserPreferencesService::PREF_DIGEST_HOUR, '18');
+
+		$this->service->setPreference('user1', UserPreferencesService::PREF_DIGEST_HOUR, '18');
+	}
+
+	/**
+	 * @return array<string, array{string, mixed}>
+	 */
+	public static function outOfRangeProvider(): array {
+		return [
+			'hour 24' => [UserPreferencesService::PREF_DIGEST_HOUR, 24],
+			'negative hour' => [UserPreferencesService::PREF_DIGEST_HOUR, -1],
+			'weekday 0' => [UserPreferencesService::PREF_DIGEST_WEEKDAY, 0],
+			'weekday 8' => [UserPreferencesService::PREF_DIGEST_WEEKDAY, 8],
+			'non-numeric hour' => [UserPreferencesService::PREF_DIGEST_HOUR, 'noon'],
+			'fractional hour' => [UserPreferencesService::PREF_DIGEST_HOUR, 8.5],
+		];
+	}
+
+	/**
+	 * @dataProvider outOfRangeProvider
+	 */
+	public function testRejectsOutOfRangeDigestSchedule(string $key, mixed $value): void {
+		$this->config->expects($this->never())->method('setUserValue');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service->setPreference('user1', $key, $value);
 	}
 }

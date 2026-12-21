@@ -22,7 +22,21 @@ export interface UserPreferences {
   notify_post_replies: boolean
   /** What the unread counters next to categories and threads count */
   show_unread_counts: 'off' | 'threads'
+  /** How often forum notifications are delivered; follows the forum default until chosen */
+  notify_frequency: NotifyFrequency
+  /** Hour of the day (0-23, in the account's timezone) a digest is released */
+  digest_hour: number
+  /** ISO weekday (1 = Monday … 7 = Sunday) a weekly digest is released */
+  digest_weekday: number
+  /** Deliver mentions instantly even when other notifications wait for a digest */
+  notify_mentions_instantly: boolean
+  /** Time of the newest "For you" item the home page banner was hidden for */
+  for_you_banner_dismissed_at: number
+  /** Server-derived timezone digest times are in. Read-only. */
+  digest_timezone?: string
 }
+
+export type NotifyFrequency = 'instant' | 'daily' | 'weekly'
 
 /** Conservative defaults — used while the first fetch is in flight. */
 const DEFAULTS: UserPreferences = {
@@ -37,6 +51,11 @@ const DEFAULTS: UserPreferences = {
   upload_behavior: 'configured',
   notify_post_replies: true,
   show_unread_counts: 'threads',
+  notify_frequency: 'instant',
+  digest_hour: 8,
+  digest_weekday: 1,
+  notify_mentions_instantly: true,
+  for_you_banner_dismissed_at: 0,
 }
 
 // Module-scoped state: shared across every component that calls the composable.

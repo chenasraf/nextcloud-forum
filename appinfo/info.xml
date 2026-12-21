@@ -65,6 +65,7 @@ The forum integrates seamlessly with your Nextcloud instance, using your existin
 	</dependencies>
 	<background-jobs>
 		<job>OCA\Forum\Cron\RebuildStatsTask</job>
+		<job>OCA\Forum\Cron\ReleaseDigestsTask</job>
 	</background-jobs>
 	<commands>
 		<command>OCA\Forum\Command\RebuildAllStats</command>

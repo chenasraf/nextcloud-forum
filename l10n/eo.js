@@ -60,6 +60,7 @@ OC.L10N.register(
     "Permissions" : "Permesoj",
     "Preview" : "Antaŭvidi",
     "Attachments" : "Dosieraj aldonaĵoj",
+    "Move up" : "Movi supren",
     "Move down" : "Movi malsupren",
     "Last 7 days" : "Lastaj 7 tagoj",
     "Access control" : "Alirkontrolo",

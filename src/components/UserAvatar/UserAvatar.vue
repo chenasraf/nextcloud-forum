@@ -6,7 +6,7 @@
     :class="{ clickable: isClickable }"
     @click="handleClick"
   >
-    <NcAvatar :user="userId" :size="size" />
+    <NcAvatar :user="userId" :size="size" :disable-menu="disableMenu" />
   </div>
   <div v-else class="user-avatar">
     <NcAvatar :display-name="avatarDisplayName" :size="size" />
@@ -46,6 +46,10 @@ export default defineComponent({
     clickable: {
       type: Boolean,
       default: true,
+    },
+    disableMenu: {
+      type: Boolean,
+      default: false,
     },
   },
   emits: ['click'],

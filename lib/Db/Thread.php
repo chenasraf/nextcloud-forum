@@ -17,6 +17,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setCategoryId(int $value)
  * @method string getAuthorId()
  * @method void setAuthorId(string $value)
+ * @method string|null getOwnerId()
+ * @method void setOwnerId(?string $value)
  * @method string getTitle()
  * @method void setTitle(string $value)
  * @method string getSlug()
@@ -47,6 +49,7 @@ use OCP\AppFramework\Db\Entity;
 class Thread extends Entity implements JsonSerializable {
 	protected $categoryId;
 	protected $authorId;
+	protected $ownerId;
 	protected $title;
 	protected $slug;
 	protected $viewCount;
@@ -65,6 +68,7 @@ class Thread extends Entity implements JsonSerializable {
 		$this->addType('id', 'integer');
 		$this->addType('categoryId', 'integer');
 		$this->addType('authorId', 'string');
+		$this->addType('ownerId', 'string');
 		$this->addType('title', 'string');
 		$this->addType('slug', 'string');
 		$this->addType('viewCount', 'integer');
@@ -85,6 +89,7 @@ class Thread extends Entity implements JsonSerializable {
 			'id' => $this->getId(),
 			'categoryId' => $this->getCategoryId(),
 			'authorId' => $this->getAuthorId(),
+			'ownerId' => $this->getEffectiveOwnerId(),
 			'title' => $this->getTitle(),
 			'slug' => $this->getSlug(),
 			'viewCount' => $this->getViewCount(),
@@ -99,5 +104,13 @@ class Thread extends Entity implements JsonSerializable {
 			'updatedAt' => $this->getUpdatedAt(),
 			'deletedAt' => $this->getDeletedAt(),
 		];
+	}
+
+	/**
+	 * The account that owns the thread: the author, unless ownership was handed
+	 * to someone else
+	 */
+	public function getEffectiveOwnerId(): string {
+		return $this->getOwnerId() ?? $this->getAuthorId();
 	}
 }

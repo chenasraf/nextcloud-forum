@@ -42,6 +42,9 @@ class AdminSettingsService {
 	/** Setting key for whether people can summarize threads with the configured AI provider */
 	public const SETTING_ENABLE_THREAD_SUMMARIES = 'enable_thread_summaries';
 
+	/** Setting key for whether thread owners moderate their own threads */
+	public const SETTING_THREAD_OWNER_MODERATION = 'thread_owner_moderation';
+
 	public const MAX_REPLY_DEPTH_LIMIT = 10;
 
 	/** @var array<string> List of valid setting keys */
@@ -56,6 +59,7 @@ class AdminSettingsService {
 		self::SETTING_COUNT_SUBCATEGORY_IN_CATEGORY_COUNTS,
 		self::SETTING_MAX_REPLY_DEPTH,
 		self::SETTING_ENABLE_THREAD_SUMMARIES,
+		self::SETTING_THREAD_OWNER_MODERATION,
 	];
 
 	public function __construct(
@@ -82,6 +86,7 @@ class AdminSettingsService {
 			self::SETTING_COUNT_SUBCATEGORY_IN_CATEGORY_COUNTS => true,
 			self::SETTING_MAX_REPLY_DEPTH => 5,
 			self::SETTING_ENABLE_THREAD_SUMMARIES => true,
+			self::SETTING_THREAD_OWNER_MODERATION => false,
 			default => null,
 		};
 	}
@@ -121,7 +126,8 @@ class AdminSettingsService {
 			self::SETTING_ALLOW_EDIT_HISTORY_USER_OVERRIDE,
 			self::SETTING_ENABLE_SIGNATURES,
 			self::SETTING_COUNT_SUBCATEGORY_IN_CATEGORY_COUNTS,
-			self::SETTING_ENABLE_THREAD_SUMMARIES => $this->config->getAppValueBool($key, (bool)$this->getDefault($key), true),
+			self::SETTING_ENABLE_THREAD_SUMMARIES,
+			self::SETTING_THREAD_OWNER_MODERATION => $this->config->getAppValueBool($key, (bool)$this->getDefault($key), true),
 			default => $this->config->getAppValueString($key, (string)$this->getDefault($key), true),
 		};
 	}
@@ -168,7 +174,8 @@ class AdminSettingsService {
 			|| $key === self::SETTING_PUBLIC_EDIT_HISTORY || $key === self::SETTING_ALLOW_EDIT_HISTORY_USER_OVERRIDE
 			|| $key === self::SETTING_ENABLE_SIGNATURES
 			|| $key === self::SETTING_COUNT_SUBCATEGORY_IN_CATEGORY_COUNTS
-			|| $key === self::SETTING_ENABLE_THREAD_SUMMARIES) {
+			|| $key === self::SETTING_ENABLE_THREAD_SUMMARIES
+			|| $key === self::SETTING_THREAD_OWNER_MODERATION) {
 			$this->config->setAppValueBool($key, (bool)$value, true);
 		} else {
 			$this->config->setAppValueString($key, (string)$value, true);
@@ -185,6 +192,18 @@ class AdminSettingsService {
 			return self::clampReplyDepth($override);
 		}
 		return (int)$this->getSetting(self::SETTING_MAX_REPLY_DEPTH);
+	}
+
+	/**
+	 * Whether thread owners moderate their own threads in a category: the
+	 * category's own setting, or the forum-wide setting when it has none
+	 */
+	public function isThreadOwnerModerationEnabled(?Category $category = null): bool {
+		$override = $category?->getThreadOwnerModeration();
+		if ($override !== null) {
+			return $override;
+		}
+		return (bool)$this->getSetting(self::SETTING_THREAD_OWNER_MODERATION);
 	}
 
 	public static function clampReplyDepth(int $depth): int {

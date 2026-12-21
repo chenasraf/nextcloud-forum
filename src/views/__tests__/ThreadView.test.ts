@@ -43,6 +43,7 @@ vi.mock('@icons/Pin.vue', () => createIconMock('PinIcon'))
 vi.mock('@icons/PinOff.vue', () => createIconMock('PinOffIcon'))
 vi.mock('@icons/Lock.vue', () => createIconMock('LockIcon'))
 vi.mock('@icons/LockOpen.vue', () => createIconMock('LockOpenIcon'))
+vi.mock('@icons/ShieldAccount.vue', () => createIconMock('ShieldAccountIcon'))
 vi.mock('@icons/Eye.vue', () => createIconMock('EyeIcon'))
 vi.mock('@icons/Bell.vue', () => createIconMock('BellIcon'))
 vi.mock('@icons/Bookmark.vue', () => createIconMock('BookmarkIcon'))
@@ -88,9 +89,18 @@ vi.mock('@/components/AppToolbar', () =>
 vi.mock('@/components/PostCard', () =>
   createComponentMock('PostCard', {
     template:
-      '<div class="post-card-mock" :data-post-id="post.id" :data-can-reply="canReply" :data-can-moderate="canModerateCategory" :data-can-reply-to-post="canReplyToPost" />',
-    props: ['post', 'isFirstPost', 'isUnread', 'canModerateCategory', 'canReply', 'canReplyToPost'],
-    emits: ['reply', 'reply-to-post', 'update', 'delete', 'reassigned'],
+      '<div class="post-card-mock" :data-post-id="post.id" :data-can-reply="canReply" :data-can-moderate="canModerateCategory" :data-can-moderate-thread="canModerateThread" :data-thread-owner-id="threadOwnerId" :data-can-reply-to-post="canReplyToPost" />',
+    props: [
+      'post',
+      'isFirstPost',
+      'isUnread',
+      'canModerateCategory',
+      'canModerateThread',
+      'threadOwnerId',
+      'canReply',
+      'canReplyToPost',
+    ],
+    emits: ['reply', 'reply-to-post', 'update', 'delete', 'reassigned', 'ban'],
   }),
 )
 
@@ -120,6 +130,14 @@ vi.mock('@/components/Pagination', () =>
 vi.mock('@/views/ThreadNotFound.vue', () =>
   createComponentMock('ThreadNotFound', {
     template: '<div class="thread-not-found-mock" />',
+  }),
+)
+
+vi.mock('@/components/ThreadModerationDialog', () =>
+  createComponentMock('ThreadModerationDialog', {
+    template: '<div class="thread-moderation-dialog-mock" :data-open="open" />',
+    props: ['open', 'threadId'],
+    emits: ['update:open', 'updated'],
   }),
 )
 
@@ -357,6 +375,99 @@ describe('ThreadView', () => {
       await flushPromises()
 
       expect(wrapper.text()).toContain('You do not have permission to reply in this category.')
+    })
+  })
+
+  describe('thread owner moderation', () => {
+    const viewerPermissions = (overrides = {}) => ({
+      canModerate: false,
+      canManage: false,
+      isOwner: false,
+      isCoModerator: false,
+      isBanned: false,
+      ownerModerationEnabled: true,
+      ...overrides,
+    })
+
+    const useThread = (overrides = {}) => {
+      mockThread.value = createMockThread({
+        id: 1,
+        categoryId: 5,
+        slug: 'test-thread',
+        ...overrides,
+      })
+      mockFetchThread.mockResolvedValue(mockThread.value)
+    }
+
+    it('lets a thread owner lock the thread without category moderation', async () => {
+      useThread({
+        viewerPermissions: viewerPermissions({ canModerate: true, canManage: true, isOwner: true }),
+      })
+
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      expect(wrapper.find('.lock-icon').exists()).toBe(true)
+      expect(wrapper.find('.shield-account-icon').exists()).toBe(true)
+      // Pinning and moving stay with category moderators
+      expect(wrapper.find('.pin-icon').exists()).toBe(false)
+      expect(wrapper.find('.folder-move-icon').exists()).toBe(false)
+      wrapper.findAll('.post-card-mock').forEach((card) => {
+        expect(card.attributes('data-can-moderate-thread')).toBe('true')
+        expect(card.attributes('data-can-moderate')).toBe('false')
+      })
+    })
+
+    it('hides thread moderation without permission', async () => {
+      useThread({
+        viewerPermissions: viewerPermissions({ isOwner: true, ownerModerationEnabled: false }),
+      })
+
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      expect(wrapper.find('.shield-account-icon').exists()).toBe(false)
+      expect(wrapper.find('.lock-icon').exists()).toBe(false)
+      expect(wrapper.find('.thread-moderation-dialog-mock').exists()).toBe(false)
+    })
+
+    it('lets thread moderators reply in a locked thread', async () => {
+      mockCheckCategoryPermission.mockImplementation((_id: number, perm: string) =>
+        Promise.resolve(perm === 'canReply'),
+      )
+      useThread({
+        isLocked: true,
+        viewerPermissions: viewerPermissions({ canModerate: true, isCoModerator: true }),
+      })
+
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      expect(wrapper.find('.post-reply-form-mock').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('This thread is locked')
+    })
+
+    it('tells banned people they cannot reply and hides the reply form', async () => {
+      mockCheckCategoryPermission.mockImplementation((_id: number, perm: string) =>
+        Promise.resolve(perm === 'canReply'),
+      )
+      useThread({ viewerPermissions: viewerPermissions({ isBanned: true }) })
+
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('You are banned from replying in this thread.')
+      expect(wrapper.text()).not.toContain('You do not have permission to reply in this category.')
+      expect(wrapper.find('.post-reply-form-mock').exists()).toBe(false)
+    })
+
+    it('passes the thread owner to posts', async () => {
+      useThread({ ownerId: 'heir' })
+
+      const wrapper = createWrapper()
+      await flushPromises()
+
+      expect(wrapper.find('.post-card-mock').attributes('data-thread-owner-id')).toBe('heir')
     })
   })
 

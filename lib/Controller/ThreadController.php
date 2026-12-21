@@ -22,6 +22,7 @@ use OCA\Forum\Service\NotificationService;
 use OCA\Forum\Service\PermissionService;
 use OCA\Forum\Service\ReadStateService;
 use OCA\Forum\Service\ThreadEnrichmentService;
+use OCA\Forum\Service\ThreadModerationService;
 use OCA\Forum\Service\UserPreferencesService;
 use OCA\Forum\Service\UserService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -48,6 +49,7 @@ class ThreadController extends OCSController {
 		private DraftMapper $draftMapper,
 		private ReadMarkerMapper $readMarkerMapper,
 		private ThreadEnrichmentService $threadEnrichmentService,
+		private ThreadModerationService $threadModerationService,
 		private ReadStateService $readStateService,
 		private UserPreferencesService $userPreferencesService,
 		private UserService $userService,
@@ -221,6 +223,8 @@ class ThreadController extends OCSController {
 	/**
 	 * Get a single thread
 	 *
+	 * `viewerPermissions` tells what the current user may do in the thread.
+	 *
 	 * @param int $id Thread ID
 	 * @param string $incrementView Whether to increment view count (1 or 0)
 	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
@@ -243,6 +247,10 @@ class ThreadController extends OCSController {
 
 			/** @var array<string, mixed> $data */
 			$data = $this->threadEnrichmentService->enrichThread($thread);
+			$data['viewerPermissions'] = $this->threadModerationService->getViewerPermissions(
+				$this->userSession->getUser()?->getUID(),
+				$thread
+			);
 			return new DataResponse($data);
 		} catch (DoesNotExistException $e) {
 			return new DataResponse(['error' => 'Thread not found'], Http::STATUS_NOT_FOUND);
@@ -254,6 +262,8 @@ class ThreadController extends OCSController {
 
 	/**
 	 * Get a thread by slug
+	 *
+	 * `viewerPermissions` tells what the current user may do in the thread.
 	 *
 	 * @param string $slug Thread slug
 	 * @param string $incrementView Whether to increment view count (1 or 0)
@@ -276,6 +286,10 @@ class ThreadController extends OCSController {
 
 			/** @var array<string, mixed> $data */
 			$data = $this->threadEnrichmentService->enrichThread($thread);
+			$data['viewerPermissions'] = $this->threadModerationService->getViewerPermissions(
+				$this->userSession->getUser()?->getUID(),
+				$thread
+			);
 			return new DataResponse($data);
 		} catch (DoesNotExistException $e) {
 			return new DataResponse(['error' => 'Thread not found'], Http::STATUS_NOT_FOUND);
@@ -470,8 +484,15 @@ class ThreadController extends OCSController {
 				$thread->setTitle($title);
 			}
 
-			// Lock, pin, and hidden status can only be updated by moderators
-			if (($isLocked !== null || $isPinned !== null || $isHidden !== null) && !$canModerate) {
+			// Pin and hidden status can only be updated by category moderators;
+			// the lock also by whoever moderates the thread
+			if (($isPinned !== null || $isHidden !== null) && !$canModerate) {
+				return new DataResponse(
+					['error' => 'You do not have permission to modify thread status'],
+					Http::STATUS_FORBIDDEN
+				);
+			}
+			if ($isLocked !== null && !$canModerate && !$this->threadModerationService->canModerate($user->getUID(), $thread)) {
 				return new DataResponse(
 					['error' => 'You do not have permission to modify thread status'],
 					Http::STATUS_FORBIDDEN
@@ -583,6 +604,9 @@ class ThreadController extends OCSController {
 	/**
 	 * Toggle thread lock status
 	 *
+	 * Category moderators can lock any thread; where thread owner moderation
+	 * is enabled, so can the thread's owner and co-moderators.
+	 *
 	 * @param int $id Thread ID
 	 * @param bool $locked New lock status
 	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
@@ -590,11 +614,17 @@ class ThreadController extends OCSController {
 	 * 200: Thread lock status updated
 	 */
 	#[NoAdminRequired]
-	#[RequirePermission('canModerate', resourceType: 'category', resourceIdFromThreadId: 'id')]
+	#[RequirePermission('canView', resourceType: 'category', resourceIdFromThreadId: 'id')]
 	#[ApiRoute(verb: 'PUT', url: '/api/threads/{id}/lock')]
 	public function setLocked(int $id, bool $locked): DataResponse {
 		try {
 			$thread = $this->threadMapper->find($id);
+			if (!$this->threadModerationService->canModerate($this->userSession->getUser()?->getUID(), $thread)) {
+				return new DataResponse(
+					['error' => 'You do not have permission to lock this thread'],
+					Http::STATUS_FORBIDDEN
+				);
+			}
 			$thread->setIsLocked($locked);
 			$thread->setUpdatedAt(time());
 

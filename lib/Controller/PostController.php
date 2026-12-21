@@ -24,6 +24,7 @@ use OCA\Forum\Service\PermissionService;
 use OCA\Forum\Service\PostEnrichmentService;
 use OCA\Forum\Service\PostHistoryService;
 use OCA\Forum\Service\ReadStateService;
+use OCA\Forum\Service\ThreadModerationService;
 use OCA\Forum\Service\UserPreferencesService;
 use OCA\Forum\Service\UserService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -60,6 +61,7 @@ class PostController extends OCSController {
 		private ThreadSubscriptionMapper $threadSubscriptionMapper,
 		private GuestService $guestService,
 		private AdminSettingsService $adminSettingsService,
+		private ThreadModerationService $threadModerationService,
 		private IUserSession $userSession,
 		private LoggerInterface $logger,
 	) {
@@ -371,6 +373,9 @@ class PostController extends OCSController {
 	/**
 	 * Create a new post
 	 *
+	 * People banned from the thread cannot reply, and only those who moderate
+	 * the thread can reply while it is locked.
+	 *
 	 * @param int $threadId Thread ID
 	 * @param string $content Post content
 	 * @param string $guestToken Guest session token (32-char hex, for unauthenticated users)
@@ -399,6 +404,14 @@ class PostController extends OCSController {
 				}
 			} else {
 				return new DataResponse(['error' => 'User not authenticated'], Http::STATUS_UNAUTHORIZED);
+			}
+
+			$targetThread = $this->threadMapper->find($threadId);
+			if ($this->threadModerationService->isBanned($authorId, $targetThread)) {
+				return new DataResponse(['error' => 'You are banned from replying in this thread'], Http::STATUS_FORBIDDEN);
+			}
+			if ($targetThread->getIsLocked() && !$this->threadModerationService->canModerate($user?->getUID(), $targetThread)) {
+				return new DataResponse(['error' => 'This thread is locked'], Http::STATUS_FORBIDDEN);
 			}
 
 			$parent = null;
@@ -468,7 +481,7 @@ class PostController extends OCSController {
 			// Update the thread's post count and last reply info
 			$thread = null;
 			try {
-				$thread = $this->threadMapper->find($threadId);
+				$thread = $targetThread;
 				$thread->setPostCount($thread->getPostCount() + 1);
 				$thread->setLastPostId($createdPost->getId());
 				$thread->setLastReplyAuthorId($createdPost->getAuthorId());
@@ -603,6 +616,10 @@ class PostController extends OCSController {
 	/**
 	 * Delete a post (soft delete)
 	 *
+	 * Authors and category moderators can delete posts; where thread owner
+	 * moderation is enabled, the thread's owner and co-moderators can delete
+	 * its replies.
+	 *
 	 * @param int $id Post ID
 	 * @return DataResponse<Http::STATUS_OK, array{success: bool}, array{}>
 	 *
@@ -624,8 +641,11 @@ class PostController extends OCSController {
 			$categoryId = $this->permissionService->getCategoryIdFromPost($id);
 			$isModerator = $this->permissionService->hasCategoryPermission($user->getUID(), $categoryId, 'canModerate');
 			$isAdminOrMod = $this->permissionService->hasAdminOrModeratorRole($user->getUID());
+			// Thread owners and co-moderators can delete replies, never the opening post
+			$isThreadModerator = !$isAuthor && !$isModerator && !$isAdminOrMod && !$post->getIsFirstPost()
+				&& $this->threadModerationService->canModerate($user->getUID(), $this->threadMapper->find($post->getThreadId()));
 
-			if (!$isAuthor && !$isModerator && !$isAdminOrMod) {
+			if (!$isAuthor && !$isModerator && !$isAdminOrMod && !$isThreadModerator) {
 				return new DataResponse(['error' => 'Insufficient permissions to delete this post'], Http::STATUS_FORBIDDEN);
 			}
 

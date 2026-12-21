@@ -222,6 +222,7 @@ class AdminController extends OCSController {
 	 * @param bool|null $count_subcategory_in_category_counts Whether to include subcategory threads/replies in parent category counts
 	 * @param int|null $max_reply_depth How many levels replies can nest below a top-level reply (0-10, 0 disables nested replies)
 	 * @param bool|null $enable_thread_summaries Whether people can summarize threads with the AI provider configured in Nextcloud
+	 * @param bool|null $thread_owner_moderation Whether thread owners moderate their own threads in categories that do not set it themselves
 	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
 	 *
 	 * 200: Settings updated
@@ -229,7 +230,7 @@ class AdminController extends OCSController {
 	#[NoAdminRequired]
 	#[RequirePermission('canAccessAdminTools')]
 	#[ApiRoute(verb: 'PUT', url: '/api/admin/settings')]
-	public function updateSettings(?string $title = null, ?string $subtitle = null, ?bool $allow_guest_access = null, ?bool $public_edit_history = null, ?bool $allow_edit_history_user_override = null, ?bool $enable_signatures = null, ?bool $count_subcategory_in_category_counts = null, ?int $max_reply_depth = null, ?bool $enable_thread_summaries = null): DataResponse {
+	public function updateSettings(?string $title = null, ?string $subtitle = null, ?bool $allow_guest_access = null, ?bool $public_edit_history = null, ?bool $allow_edit_history_user_override = null, ?bool $enable_signatures = null, ?bool $count_subcategory_in_category_counts = null, ?int $max_reply_depth = null, ?bool $enable_thread_summaries = null, ?bool $thread_owner_moderation = null): DataResponse {
 		try {
 			// Build settings array with only non-null values
 			$settingsToUpdate = [];
@@ -259,6 +260,9 @@ class AdminController extends OCSController {
 			}
 			if ($enable_thread_summaries !== null) {
 				$settingsToUpdate[AdminSettingsService::SETTING_ENABLE_THREAD_SUMMARIES] = $enable_thread_summaries;
+			}
+			if ($thread_owner_moderation !== null) {
+				$settingsToUpdate[AdminSettingsService::SETTING_THREAD_OWNER_MODERATION] = $thread_owner_moderation;
 			}
 
 			// Update settings and return all settings

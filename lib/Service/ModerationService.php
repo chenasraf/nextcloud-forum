@@ -17,7 +17,9 @@ use OCA\Forum\Db\PostMapper;
 use OCA\Forum\Db\ReactionMapper;
 use OCA\Forum\Db\ReadMarkerMapper;
 use OCA\Forum\Db\Thread;
+use OCA\Forum\Db\ThreadBanMapper;
 use OCA\Forum\Db\ThreadMapper;
+use OCA\Forum\Db\ThreadModeratorMapper;
 use OCA\Forum\Db\ThreadSubscriptionMapper;
 use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
@@ -39,6 +41,8 @@ class ModerationService {
 		private ReadMarkerMapper $readMarkerMapper,
 		private ThreadSubscriptionMapper $threadSubscriptionMapper,
 		private DraftMapper $draftMapper,
+		private ThreadModeratorMapper $threadModeratorMapper,
+		private ThreadBanMapper $threadBanMapper,
 		private NotificationService $notificationService,
 		private IDBConnection $db,
 		private LoggerInterface $logger,
@@ -112,7 +116,8 @@ class ModerationService {
 	 * Permanently delete a soft-deleted thread and all of its associated data.
 	 *
 	 * This removes the thread, every post in it, and all related reactions,
-	 * edit history, bookmarks, read markers, subscriptions and reply drafts.
+	 * edit history, bookmarks, read markers, subscriptions, thread
+	 * co-moderators and bans, and reply drafts.
 	 * The action cannot be undone.
 	 *
 	 * @param int $threadId Thread ID to permanently delete
@@ -140,6 +145,8 @@ class ModerationService {
 			$this->bookmarkMapper->deleteByEntity(Bookmark::ENTITY_TYPE_THREAD, $threadId);
 			$this->readMarkerMapper->deleteByThreadId($threadId);
 			$this->threadSubscriptionMapper->deleteByThreadId($threadId);
+			$this->threadModeratorMapper->deleteByThreadId($threadId);
+			$this->threadBanMapper->deleteByThreadId($threadId);
 			$this->draftMapper->deleteByEntityTypeAndParentId(Draft::ENTITY_TYPE_POST, $threadId);
 
 			$this->threadMapper->delete($thread);

@@ -29,6 +29,7 @@ class ConfigLexicon implements ILexicon {
 			new Entry('count_subcategory_in_category_counts', ValueType::BOOL, true, 'Whether category counts include threads/replies from subcategories', lazy: true),
 			new Entry('max_reply_depth', ValueType::INT, 5, 'How many levels replies can nest below a top-level reply (0 disables nested replies)', lazy: true),
 			new Entry('enable_thread_summaries', ValueType::BOOL, true, 'Whether people can summarize threads with the AI provider configured in Nextcloud', lazy: true),
+			new Entry('thread_owner_moderation', ValueType::BOOL, false, 'Whether thread owners can lock their threads, delete replies, ban people and pick co-moderators in categories that do not set it themselves', lazy: true),
 		];
 	}
 

@@ -1019,6 +1019,10 @@
         {
             "name": "forum_user",
             "description": "Controller for forum users Note: Forum users are automatically created on first post/thread"
+        },
+        {
+            "name": "thread_moderation",
+            "description": "A thread's owner, co-moderators and bans"
         }
     ]
 }

@@ -441,6 +441,55 @@ describe('AdminCategoryEdit', () => {
     })
   })
 
+  describe('thread owner moderation', () => {
+    const editCategory = async (threadOwnerModeration: boolean | null) => {
+      const existingCat = createMockCategory({ id: 5, headerId: 1, threadOwnerModeration })
+      mockCategoryHeaders.value = [createHeader(1, 'H', [existingCat])]
+      setupEditMocks(existingCat)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      mockOcsPut.mockResolvedValue({ data: existingCat } as any)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      mockOcsPost.mockResolvedValue({ data: { success: true } } as any)
+
+      const wrapper = createWrapper({ id: '5' })
+      await flushPromises()
+      return wrapper
+    }
+
+    it.each([
+      [null, 'default'],
+      [true, 'enabled'],
+      [false, 'disabled'],
+    ] as const)('should show and keep %s as %s', async (stored, mode) => {
+      const wrapper = await editCategory(stored)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const vm = wrapper.vm as any
+
+      expect(vm.threadOwnerModerationMode).toBe(mode)
+
+      await vm.submitForm()
+      await flushPromises()
+      expect(mockOcsPut).toHaveBeenCalledWith(
+        '/categories/5',
+        expect.objectContaining({ threadOwnerModeration: stored }),
+      )
+    })
+
+    it('should send the chosen mode', async () => {
+      const wrapper = await editCategory(null)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const vm = wrapper.vm as any
+      vm.threadOwnerModerationMode = 'enabled'
+
+      await vm.submitForm()
+      await flushPromises()
+      expect(mockOcsPut).toHaveBeenCalledWith(
+        '/categories/5',
+        expect.objectContaining({ threadOwnerModeration: true }),
+      )
+    })
+  })
+
   describe('navigation', () => {
     it('should navigate back to category list on cancel', async () => {
       mockCategoryHeaders.value = []

@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.8.0](https://github.com/chenasraf/nextcloud-forum/compare/v1.7.2...v1.8.0) (2026-12-21)
+
+
+### Features
+
+* **threads:** thread owner moderation ([5ffc490](https://github.com/chenasraf/nextcloud-forum/commit/5ffc49039e869589596dcbb96f861d3cf82a71ec))
+
+
+### Bug Fixes
+
+* **app:** pages will now load faster in the browser ([9062613](https://github.com/chenasraf/nextcloud-forum/commit/90626133cb3a45a68d4ecb6c1661552268974cf6))
+* **l10n:** Update translations from Transifex ([c043abd](https://github.com/chenasraf/nextcloud-forum/commit/c043abdc7e8c1b41c0c1b2127533a4e33b018c99))
+* **l10n:** Update translations from Transifex ([183adc2](https://github.com/chenasraf/nextcloud-forum/commit/183adc2fbc9d54dbe651d033b08c1de6b475d302))
+* **l10n:** Update translations from Transifex ([427f1dd](https://github.com/chenasraf/nextcloud-forum/commit/427f1dd9b6bd0b8d4f8882bf024021bde8f83768))
+* **l10n:** Update translations from Transifex ([f2808e6](https://github.com/chenasraf/nextcloud-forum/commit/f2808e6bf84d09cca3bfe62e65295214187b0aa3))
+* **l10n:** Update translations from Transifex ([bc586c8](https://github.com/chenasraf/nextcloud-forum/commit/bc586c86ac2ace87f3a687d06c93ac4204be6097))
+* **l10n:** Update translations from Transifex ([675252c](https://github.com/chenasraf/nextcloud-forum/commit/675252cdd75955fdbbfa08d3c8d94973dbd0ee8a))
+* **l10n:** Update translations from Transifex ([22cb74d](https://github.com/chenasraf/nextcloud-forum/commit/22cb74d110e9b1377647921f42e52f132726a0f1))
+* **l10n:** Update translations from Transifex ([6de1983](https://github.com/chenasraf/nextcloud-forum/commit/6de19835df7ec7cf9819071ea2e40d687b4dd36d))
+* **l10n:** Update translations from Transifex ([f3c4773](https://github.com/chenasraf/nextcloud-forum/commit/f3c4773a6e2ebf605548ea62253659e7b8960947))
+* **l10n:** Update translations from Transifex ([16b01fd](https://github.com/chenasraf/nextcloud-forum/commit/16b01fd5aa66caff3e24c1c0d4a8d8986e6fe0ea))
+* **l10n:** Update translations from Transifex ([db93e39](https://github.com/chenasraf/nextcloud-forum/commit/db93e39b1cc83b0c1f37817c8e5bdac197c52e49))
+* **l10n:** Update translations from Transifex ([9dd6a1b](https://github.com/chenasraf/nextcloud-forum/commit/9dd6a1b24a4a898a9c95075469380a76cea7c633))
+* **l10n:** Update translations from Transifex ([3c68dc8](https://github.com/chenasraf/nextcloud-forum/commit/3c68dc826ba9f92bfdbeb08977c06e767410c54f))
+* **l10n:** Update translations from Transifex ([b4f9bcc](https://github.com/chenasraf/nextcloud-forum/commit/b4f9bccc9dc21169e5ed68e8c271cad5d058d277))
+* **l10n:** Update translations from Transifex ([3bb2b72](https://github.com/chenasraf/nextcloud-forum/commit/3bb2b7281368f62b396e39dbe964bb2c1b5d8ca0))
+* **l10n:** Update translations from Transifex ([273dbdf](https://github.com/chenasraf/nextcloud-forum/commit/273dbdf9ad6210caba620bcdff4cde50dbdf3cc1))
+* **l10n:** Update translations from Transifex ([bb38af8](https://github.com/chenasraf/nextcloud-forum/commit/bb38af8d8a90756ef9e28850e2e00a5451baff74))
+* **l10n:** Update translations from Transifex ([e386cb0](https://github.com/chenasraf/nextcloud-forum/commit/e386cb08dabd7e29b2e2cb267a31af20af4b5394))
+* **l10n:** Update translations from Transifex ([afdd8ec](https://github.com/chenasraf/nextcloud-forum/commit/afdd8ec094246c632e06af4e30f14e451b1be085))
+
 ## [1.7.2](https://github.com/chenasraf/nextcloud-forum/compare/v1.7.1...v1.7.2) (2026-11-18)
 
 

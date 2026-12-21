@@ -77,8 +77,18 @@
             </template>
           </NcButton>
 
-          <!-- Moderation buttons (only visible to moderators) -->
-          <template v-if="canModerate && !loading">
+          <!-- Thread moderation buttons (category moderators, and thread owners and co-moderators where enabled) -->
+          <template v-if="canModerateThread && !loading">
+            <NcButton
+              @click="showThreadModerationDialog = true"
+              :aria-label="strings.threadModeration"
+              :title="strings.threadModeration"
+            >
+              <template #icon>
+                <ShieldAccountIcon :size="20" />
+              </template>
+            </NcButton>
+
             <NcButton
               @click="handleToggleLock"
               :aria-label="thread?.isLocked ? strings.unlockThread : strings.lockThread"
@@ -89,7 +99,10 @@
                 <LockIcon v-else :size="20" />
               </template>
             </NcButton>
+          </template>
 
+          <!-- Category moderation buttons (only visible to category moderators) -->
+          <template v-if="canModerate && !loading">
             <NcButton
               @click="handleTogglePin"
               :aria-label="thread?.isPinned ? strings.unpinThread : strings.pinThread"
@@ -115,7 +128,7 @@
           <NcButton
             v-if="canReply"
             @click="replyToThread"
-            :disabled="loading || (thread?.isLocked && !canModerate)"
+            :disabled="loading || (thread?.isLocked && !canModerateThread)"
             variant="primary"
           >
             <template #icon>
@@ -241,6 +254,8 @@
           :is-first-post="true"
           :is-unread="isPostUnread(firstPost)"
           :can-moderate-category="canModerate"
+          :can-moderate-thread="canModerateThread"
+          :thread-owner-id="thread?.ownerId ?? null"
           :can-reply="canReply"
           :current-page="currentPage"
           :category-upload-path="categoryUploadPath"
@@ -300,6 +315,8 @@
               :is-first-post="false"
               :is-unread="isPostUnread(row.post)"
               :can-moderate-category="canModerate"
+              :can-moderate-thread="canModerateThread"
+              :thread-owner-id="thread?.ownerId ?? null"
               :can-reply="canReply"
               :can-reply-to-post="canReplyToPosts"
               :current-page="currentPage"
@@ -309,6 +326,7 @@
               @update="handleUpdate"
               @delete="handleDelete"
               @reassigned="handleReassigned"
+              @ban="handleBanAuthor"
             />
 
             <PostReplyForm
@@ -370,7 +388,15 @@
 
       <!-- Locked thread message (only shown to non-moderators) -->
       <NcNoteCard
-        v-if="!loading && !error && thread && thread.isLocked && !canModerate && userId !== null"
+        v-if="
+          !loading &&
+          !error &&
+          thread &&
+          thread.isLocked &&
+          !canModerateThread &&
+          !isBannedFromThread &&
+          userId !== null
+        "
         type="warning"
         class="mt-16"
       >
@@ -380,9 +406,26 @@
         </p>
       </NcNoteCard>
 
+      <!-- Banned from the thread -->
+      <NcNoteCard
+        v-if="!loading && !error && thread && isBannedFromThread"
+        type="warning"
+        class="mt-16"
+      >
+        <p>{{ strings.bannedMessage }}</p>
+      </NcNoteCard>
+
       <!-- No reply permission message (shown when user cannot reply, thread is not locked, and not already showing locked message) -->
       <NcNoteCard
-        v-if="!loading && !error && thread && !canReply && !thread.isLocked && userId !== null"
+        v-if="
+          !loading &&
+          !error &&
+          thread &&
+          !canReply &&
+          !thread.isLocked &&
+          !isBannedFromThread &&
+          userId !== null
+        "
         type="info"
         class="mt-16"
       >
@@ -411,7 +454,7 @@
           thread &&
           (userId !== null || isGuest) &&
           canReply &&
-          (!thread.isLocked || canModerate)
+          (!thread.isLocked || canModerateThread)
         "
         ref="replyForm"
         :category-upload-path="categoryUploadPath"
@@ -428,6 +471,14 @@
       :current-category-id="thread.categoryId"
       @update:open="showMoveDialog = $event"
       @move="handleMoveThread"
+    />
+
+    <ThreadModerationDialog
+      v-if="thread && canModerateThread"
+      :open="showThreadModerationDialog"
+      :thread-id="thread.id"
+      @update:open="showThreadModerationDialog = $event"
+      @updated="handleThreadModerationUpdated"
     />
   </PageWrapper>
 </template>
@@ -451,6 +502,7 @@ import Pagination from '@/components/Pagination'
 import ThreadNotFound from '@/views/ThreadNotFound.vue'
 import MoveCategoryDialog from '@/components/MoveCategoryDialog'
 import ThreadSummary from '@/components/ThreadSummary'
+import ThreadModerationDialog from '@/components/ThreadModerationDialog'
 import CreationIcon from '@icons/Creation.vue'
 import ForumOutlineIcon from '@icons/ForumOutline.vue'
 import MessageBadgeOutlineIcon from '@icons/MessageBadgeOutline.vue'
@@ -458,6 +510,7 @@ import PinIcon from '@icons/Pin.vue'
 import PinOffIcon from '@icons/PinOff.vue'
 import LockIcon from '@icons/Lock.vue'
 import LockOpenIcon from '@icons/LockOpen.vue'
+import ShieldAccountIcon from '@icons/ShieldAccount.vue'
 import EyeIcon from '@icons/Eye.vue'
 import BellIcon from '@icons/Bell.vue'
 import BookmarkIcon from '@icons/Bookmark.vue'
@@ -471,7 +524,7 @@ import FolderMoveIcon from '@icons/FolderMove.vue'
 import ChevronDownIcon from '@icons/ChevronDown.vue'
 import ChevronRightIcon from '@icons/ChevronRight.vue'
 import SubdirectoryArrowRightIcon from '@icons/SubdirectoryArrowRight.vue'
-import type { Category, Post } from '@/types'
+import type { Category, Post, ThreadModerationState } from '@/types'
 import { buildReplyTree, flattenReplyTree, type ReplyRow } from '@/utils/replyTree'
 import { ocs } from '@/axios'
 import { t, n } from '@nextcloud/l10n'
@@ -524,6 +577,8 @@ export default defineComponent({
     MessageBadgeOutlineIcon,
     MoveCategoryDialog,
     ThreadSummary,
+    ThreadModerationDialog,
+    ShieldAccountIcon,
   },
   setup() {
     const { currentThread: thread, fetchThread } = useCurrentThread()
@@ -575,6 +630,7 @@ export default defineComponent({
       editedTitle: '',
       isSavingTitle: false,
       showMoveDialog: false,
+      showThreadModerationDialog: false,
       categoryUploadPath: null as string | null,
       categoryMaxReplyDepth: null as number | null,
 
@@ -594,6 +650,12 @@ export default defineComponent({
         pinned: t('forum', 'Pinned thread'),
         locked: t('forum', 'Locked thread'),
         lockedMessage: t('forum', 'This thread is locked. Only moderators can add replies.'),
+        bannedMessage: t('forum', 'You are banned from replying in this thread.'),
+        threadModeration: t('forum', 'Thread moderation'),
+        banConfirm: (name: string) =>
+          t('forum', 'Ban {user} from replying in this thread?', { user: name }),
+        banned: (name: string) => t('forum', '{user} is banned from this thread', { user: name }),
+        banFailed: t('forum', 'Failed to ban from this thread'),
         noReplyPermission: t('forum', 'You do not have permission to reply in this category.'),
         guestMessage: t('forum', 'You must be signed in to reply to this thread.'),
         signInToReply: t('forum', 'Sign in to reply'),
@@ -663,8 +725,15 @@ export default defineComponent({
         this.maxReplyDepth > 0 &&
         this.canReply &&
         (this.userId !== null || this.isGuest) &&
-        (!this.thread?.isLocked || this.canModerate)
+        (!this.thread?.isLocked || this.canModerateThread)
       )
+    },
+    // Category moderators, and the thread's owner and co-moderators where thread owner moderation is enabled
+    canModerateThread(): boolean {
+      return this.canModerate || !!this.thread?.viewerPermissions?.canModerate
+    },
+    isBannedFromThread(): boolean {
+      return !!this.thread?.viewerPermissions?.isBanned
     },
     // Whether ?page=last was requested
     isLastPageRequested(): boolean {
@@ -782,7 +851,7 @@ export default defineComponent({
           this.checkCategoryPermission(this.thread.categoryId, 'canReply'),
         ])
         this.canModerate = canModerate
-        this.canReply = canReply
+        this.canReply = canReply && !this.isBannedFromThread
       }
     },
 
@@ -1321,6 +1390,34 @@ export default defineComponent({
       } catch (e) {
         console.error('Failed to toggle thread lock', e)
         showError(t('forum', 'Failed to update thread lock status'))
+      }
+    },
+
+    handleThreadModerationUpdated(state: ThreadModerationState): void {
+      if (!this.thread) return
+      this.thread.ownerId = state.thread.ownerId
+      this.thread.viewerPermissions = state.viewerPermissions
+      if (!this.canModerateThread) {
+        this.showThreadModerationDialog = false
+      }
+    },
+
+    async handleBanAuthor(post: Post): Promise<void> {
+      if (!this.thread) return
+
+      const name = post.author?.displayName || post.authorId
+      // eslint-disable-next-line no-alert
+      if (!confirm(this.strings.banConfirm(name))) {
+        return
+      }
+
+      try {
+        await ocs.post(`/threads/${this.thread.id}/bans`, { userId: post.authorId })
+        showSuccess(this.strings.banned(name))
+      } catch (e) {
+        console.error('Failed to ban from thread', e)
+        const message = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
+        showError(message || this.strings.banFailed)
       }
     },
 

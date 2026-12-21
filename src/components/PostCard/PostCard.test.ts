@@ -18,6 +18,7 @@ vi.mock('@icons/Delete.vue', () => createIconMock('DeleteIcon'))
 vi.mock('@icons/History.vue', () => createIconMock('HistoryIcon'))
 vi.mock('@icons/LinkVariant.vue', () => createIconMock('LinkVariantIcon'))
 vi.mock('@icons/AccountConvert.vue', () => createIconMock('AccountConvertIcon'))
+vi.mock('@icons/AccountCancel.vue', () => createIconMock('AccountCancelIcon'))
 
 // Mock components
 vi.mock('@/components/UserInfo', () =>
@@ -255,6 +256,64 @@ describe('PostCard', () => {
       })
       const buttons = wrapper.findAll('.nc-action-button')
       expect(buttons.some((b) => b.text().includes('View edit history'))).toBe(false)
+    })
+  })
+
+  describe('thread moderation', () => {
+    const actionLabels = (wrapper: ReturnType<typeof mount>) =>
+      wrapper.findAll('.nc-action-button').map((b) => b.text())
+
+    it('lets thread moderators delete replies but not edit them', () => {
+      mockCurrentUser.mockReturnValue({ uid: 'owner' })
+      const post = createMockPost({ authorId: 'someone_else' })
+      const wrapper = mount(PostCard, {
+        props: { post, canModerateThread: true, threadOwnerId: 'owner' },
+      })
+      const labels = actionLabels(wrapper)
+      expect(labels.some((l) => l.includes('Delete'))).toBe(true)
+      expect(labels.some((l) => l.includes('Edit'))).toBe(false)
+    })
+
+    it('does not let thread moderators delete the opening post', () => {
+      mockCurrentUser.mockReturnValue({ uid: 'helper' })
+      const post = createMockPost({ authorId: 'owner', isFirstPost: true })
+      const wrapper = mount(PostCard, {
+        props: { post, isFirstPost: true, canModerateThread: true, threadOwnerId: 'owner' },
+      })
+      expect(actionLabels(wrapper).some((l) => l.includes('Delete'))).toBe(false)
+    })
+
+    it('offers banning the author of a reply to thread moderators', async () => {
+      mockCurrentUser.mockReturnValue({ uid: 'owner' })
+      const post = createMockPost({ authorId: 'troll' })
+      const wrapper = mount(PostCard, {
+        props: { post, canModerateThread: true, threadOwnerId: 'owner' },
+      })
+      const banButton = wrapper
+        .findAll('.nc-action-button')
+        .find((b) => b.text().includes('Ban from thread'))
+      expect(banButton).toBeDefined()
+      await banButton!.trigger('click')
+      expect(wrapper.emitted('ban')).toEqual([[post]])
+    })
+
+    it('does not offer banning the thread owner or oneself', () => {
+      mockCurrentUser.mockReturnValue({ uid: 'helper' })
+      const ownerPost = createMockPost({ authorId: 'owner' })
+      const ownPost = createMockPost({ authorId: 'helper' })
+      for (const post of [ownerPost, ownPost]) {
+        const wrapper = mount(PostCard, {
+          props: { post, canModerateThread: true, threadOwnerId: 'owner' },
+        })
+        expect(actionLabels(wrapper).some((l) => l.includes('Ban from thread'))).toBe(false)
+      }
+    })
+
+    it('does not offer banning without thread moderation', () => {
+      mockCurrentUser.mockReturnValue({ uid: 'someone' })
+      const post = createMockPost({ authorId: 'troll' })
+      const wrapper = mount(PostCard, { props: { post, threadOwnerId: 'owner' } })
+      expect(actionLabels(wrapper).some((l) => l.includes('Ban from thread'))).toBe(false)
     })
   })
 

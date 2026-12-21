@@ -22,6 +22,7 @@ use OCA\Forum\Service\NotificationService;
 use OCA\Forum\Service\PermissionService;
 use OCA\Forum\Service\ReadStateService;
 use OCA\Forum\Service\ThreadEnrichmentService;
+use OCA\Forum\Service\ThreadModerationService;
 use OCA\Forum\Service\UserPreferencesService;
 use OCA\Forum\Service\UserService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -60,6 +61,9 @@ class ThreadControllerTest extends TestCase {
 	/** @var ThreadEnrichmentService&MockObject */
 	private ThreadEnrichmentService $threadEnrichmentService;
 
+	/** @var ThreadModerationService&MockObject */
+	private ThreadModerationService $threadModerationService;
+
 	/** @var ReadStateService&MockObject */
 	private ReadStateService $readStateService;
 
@@ -97,6 +101,7 @@ class ThreadControllerTest extends TestCase {
 		$this->draftMapper = $this->createMock(DraftMapper::class);
 		$this->readMarkerMapper = $this->createMock(ReadMarkerMapper::class);
 		$this->threadEnrichmentService = $this->createMock(ThreadEnrichmentService::class);
+		$this->threadModerationService = $this->createMock(ThreadModerationService::class);
 		$this->readStateService = $this->createMock(ReadStateService::class);
 		$this->userPreferencesService = $this->createMock(UserPreferencesService::class);
 		$this->userService = $this->createMock(UserService::class);
@@ -129,6 +134,7 @@ class ThreadControllerTest extends TestCase {
 			$this->draftMapper,
 			$this->readMarkerMapper,
 			$this->threadEnrichmentService,
+			$this->threadModerationService,
 			$this->readStateService,
 			$this->userPreferencesService,
 			$this->userService,
@@ -780,6 +786,7 @@ class ThreadControllerTest extends TestCase {
 		$threadId = 1;
 		$thread = $this->createMockThread($threadId, 1, 'user1', 'Test Thread');
 		$thread->setIsLocked(false);
+		$this->threadModerationService->method('canModerate')->willReturn(true);
 
 		$this->threadMapper->expects($this->once())
 			->method('find')
@@ -804,6 +811,17 @@ class ThreadControllerTest extends TestCase {
 		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
 		$data = $response->getData();
 		$this->assertEquals($threadId, $data['id']);
+	}
+
+	public function testSetLockedRejectsUserWhoCannotModerateThread(): void {
+		$thread = $this->createMockThread(1, 1, 'user1', 'Test Thread');
+		$this->threadMapper->method('find')->willReturn($thread);
+		$this->threadModerationService->method('canModerate')->willReturn(false);
+		$this->threadMapper->expects($this->never())->method('update');
+
+		$response = $this->controller->setLocked(1, true);
+
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $response->getStatus());
 	}
 
 	public function testSetLockedReturnsNotFoundWhenThreadDoesNotExist(): void {

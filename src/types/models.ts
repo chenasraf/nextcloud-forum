@@ -17,6 +17,8 @@ export interface Category {
   attachmentUploadFolderId: number | null
   attachmentUploadResolvedPath?: string | null
   maxReplyDepth: number | null
+  /** Whether thread owners moderate their threads here; null follows the forum setting */
+  threadOwnerModeration: boolean | null
   threadCount: number
   postCount: number
   createdAt: number
@@ -49,10 +51,37 @@ export interface GuestIdentity {
   isGuest: true
 }
 
+export interface ThreadViewerPermissions {
+  /** Lock the thread, delete its replies and ban people from it */
+  canModerate: boolean
+  /** Pick co-moderators and hand the thread to someone else */
+  canManage: boolean
+  isOwner: boolean
+  isCoModerator: boolean
+  isBanned: boolean
+  ownerModerationEnabled: boolean
+}
+
+export interface ThreadModerationEntry {
+  user: User | null
+  userId: string
+  createdAt: number
+}
+
+export interface ThreadModerationState {
+  owner: User
+  moderators: Array<ThreadModerationEntry & { addedBy: string }>
+  bans: Array<ThreadModerationEntry & { bannedBy: string }>
+  thread: Thread
+  viewerPermissions: ThreadViewerPermissions
+}
+
 export interface Thread {
   id: number
   categoryId: number
   authorId: string
+  /** The account that owns the thread: the author unless it was handed over */
+  ownerId: string
   title: string
   slug: string
   viewCount: number
@@ -71,6 +100,8 @@ export interface Thread {
   categoryName?: string | null
   isSubscribed?: boolean
   isBookmarked?: boolean
+  /** What the current user may do in the thread, present on single-thread responses */
+  viewerPermissions?: ThreadViewerPermissions
   /** Read state, present for signed-in users in thread lists */
   isUnread?: boolean
   /** Unread posts in the thread; null when the user has never seen it */

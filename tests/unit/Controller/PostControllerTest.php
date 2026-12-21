@@ -29,6 +29,7 @@ use OCA\Forum\Service\PermissionService;
 use OCA\Forum\Service\PostEnrichmentService;
 use OCA\Forum\Service\PostHistoryService;
 use OCA\Forum\Service\ReadStateService;
+use OCA\Forum\Service\ThreadModerationService;
 use OCA\Forum\Service\UserPreferencesService;
 use OCA\Forum\Service\UserService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -78,6 +79,8 @@ class PostControllerTest extends TestCase {
 	private GuestService $guestService;
 	/** @var AdminSettingsService&MockObject */
 	private AdminSettingsService $adminSettingsService;
+	/** @var ThreadModerationService&MockObject */
+	private ThreadModerationService $threadModerationService;
 	/** @var IUserSession&MockObject */
 	private IUserSession $userSession;
 	/** @var LoggerInterface&MockObject */
@@ -105,6 +108,7 @@ class PostControllerTest extends TestCase {
 		$this->guestService = $this->createMock(GuestService::class);
 		$this->adminSettingsService = $this->createMock(AdminSettingsService::class);
 		$this->adminSettingsService->method('getMaxReplyDepth')->willReturn(5);
+		$this->threadModerationService = $this->createMock(ThreadModerationService::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->readStateService = new ReadStateService(
@@ -144,6 +148,7 @@ class PostControllerTest extends TestCase {
 			$this->threadSubscriptionMapper,
 			$this->guestService,
 			$this->adminSettingsService,
+			$this->threadModerationService,
 			$this->userSession,
 			$this->logger
 		);
@@ -532,6 +537,18 @@ class PostControllerTest extends TestCase {
 
 		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
 		$this->assertEquals(['error' => 'Post not found'], $response->getData());
+	}
+
+	private function createOpenThread(int $id): Thread {
+		$thread = new Thread();
+		$thread->setId($id);
+		$thread->setCategoryId(1);
+		$thread->setAuthorId('author');
+		$thread->setPostCount(0);
+		$thread->setIsLocked(false);
+		$thread->setCreatedAt(time());
+		$thread->setUpdatedAt(time());
+		return $thread;
 	}
 
 	private function createMockPost(int $id, int $threadId, string $authorId, string $content): Post {
@@ -1349,7 +1366,7 @@ class PostControllerTest extends TestCase {
 		$parent->setParentPostId(3);
 		$parent->setRootReplyId(3);
 		$this->postMapper->method('find')->with(7)->willReturn($parent);
-		$this->threadMapper->method('find')->willThrowException(new DoesNotExistException(''));
+		$this->threadMapper->method('find')->willReturn($this->createOpenThread($threadId));
 
 		$inserted = null;
 		$this->postMapper->expects($this->once())
@@ -1380,7 +1397,7 @@ class PostControllerTest extends TestCase {
 
 		$parent = $this->createMockPost(3, $threadId, 'user2', 'Top-level');
 		$this->postMapper->method('find')->with(3)->willReturn($parent);
-		$this->threadMapper->method('find')->willThrowException(new DoesNotExistException(''));
+		$this->threadMapper->method('find')->willReturn($this->createOpenThread($threadId));
 
 		$inserted = null;
 		$this->postMapper->method('insert')
@@ -1405,7 +1422,7 @@ class PostControllerTest extends TestCase {
 		$firstPost = $this->createMockPost(1, $threadId, 'user2', 'Opening post');
 		$firstPost->setIsFirstPost(true);
 		$this->postMapper->method('find')->with(1)->willReturn($firstPost);
-		$this->threadMapper->method('find')->willThrowException(new DoesNotExistException(''));
+		$this->threadMapper->method('find')->willReturn($this->createOpenThread($threadId));
 
 		$inserted = null;
 		$this->postMapper->method('insert')
@@ -1451,7 +1468,7 @@ class PostControllerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('user1');
 		$this->userSession->method('getUser')->willReturn($user);
-		$this->threadMapper->method('find')->willThrowException(new DoesNotExistException(''));
+		$this->threadMapper->method('find')->willReturn($this->createOpenThread(1));
 		$this->postMapper->expects($this->never())->method('find');
 
 		$inserted = null;
@@ -1537,6 +1554,87 @@ class PostControllerTest extends TestCase {
 		$this->assertSame(2, $response->getData()['pagination']['page']);
 	}
 
+	public function testCreateRejectsBannedAuthor(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('troll');
+		$this->userSession->method('getUser')->willReturn($user);
+		$this->threadMapper->method('find')->willReturn($this->createOpenThread(1));
+		$this->threadModerationService->method('isBanned')->with('troll')->willReturn(true);
+		$this->postMapper->expects($this->never())->method('insert');
+
+		$response = $this->controller->create(1, 'Reply');
+
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}
+
+	public function testCreateRejectsReplyInLockedThreadFromNonModerator(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('user1');
+		$this->userSession->method('getUser')->willReturn($user);
+		$thread = $this->createOpenThread(1);
+		$thread->setIsLocked(true);
+		$this->threadMapper->method('find')->willReturn($thread);
+		$this->threadModerationService->method('canModerate')->willReturn(false);
+		$this->postMapper->expects($this->never())->method('insert');
+
+		$response = $this->controller->create(1, 'Reply');
+
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}
+
+	public function testCreateAllowsReplyInLockedThreadFromThreadModerator(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('author');
+		$this->userSession->method('getUser')->willReturn($user);
+		$thread = $this->createOpenThread(1);
+		$thread->setIsLocked(true);
+		$this->threadMapper->method('find')->willReturn($thread);
+		$this->threadModerationService->method('canModerate')->with('author', $thread)->willReturn(true);
+		$this->postMapper->expects($this->once())->method('insert')->willReturnCallback(function (Post $post) {
+			$post->setId(10);
+			return $post;
+		});
+
+		$response = $this->controller->create(1, 'Reply');
+
+		$this->assertEquals(Http::STATUS_CREATED, $response->getStatus());
+	}
+
+	public function testThreadModeratorCanDeleteReply(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('author');
+		$this->userSession->method('getUser')->willReturn($user);
+		$this->postMapper->method('find')->willReturn($this->createMockPost(5, 1, 'someone', 'Reply'));
+		$this->permissionService->method('getCategoryIdFromPost')->willReturn(1);
+		$this->permissionService->method('hasCategoryPermission')->willReturn(false);
+		$this->permissionService->method('hasAdminOrModeratorRole')->willReturn(false);
+		$this->threadMapper->method('find')->willReturn($this->createOpenThread(1));
+		$this->threadModerationService->method('canModerate')->willReturn(true);
+		$this->postMapper->expects($this->once())->method('update')->willReturnArgument(0);
+
+		$response = $this->controller->destroy(5);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+	}
+
+	public function testThreadModeratorCannotDeleteOpeningPost(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('helper');
+		$this->userSession->method('getUser')->willReturn($user);
+		$firstPost = $this->createMockPost(5, 1, 'author', 'Opening');
+		$firstPost->setIsFirstPost(true);
+		$this->postMapper->method('find')->willReturn($firstPost);
+		$this->permissionService->method('getCategoryIdFromPost')->willReturn(1);
+		$this->permissionService->method('hasCategoryPermission')->willReturn(false);
+		$this->permissionService->method('hasAdminOrModeratorRole')->willReturn(false);
+		$this->threadModerationService->method('canModerate')->willReturn(true);
+		$this->postMapper->expects($this->never())->method('update');
+
+		$response = $this->controller->destroy(5);
+
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}
+
 	private function controllerWithAdminSettings(AdminSettingsService $adminSettings): PostController {
 		return new PostController(
 			Application::APP_ID,
@@ -1559,6 +1657,7 @@ class PostControllerTest extends TestCase {
 			$this->threadSubscriptionMapper,
 			$this->guestService,
 			$adminSettings,
+			$this->threadModerationService,
 			$this->userSession,
 			$this->logger
 		);

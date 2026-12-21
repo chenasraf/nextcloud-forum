@@ -14,7 +14,9 @@ use OCA\Forum\Db\PostMapper;
 use OCA\Forum\Db\ReactionMapper;
 use OCA\Forum\Db\ReadMarkerMapper;
 use OCA\Forum\Db\Thread;
+use OCA\Forum\Db\ThreadBanMapper;
 use OCA\Forum\Db\ThreadMapper;
+use OCA\Forum\Db\ThreadModeratorMapper;
 use OCA\Forum\Db\ThreadSubscriptionMapper;
 use OCA\Forum\Service\ModerationService;
 use OCA\Forum\Service\NotificationService;
@@ -45,6 +47,10 @@ class ModerationServiceTest extends TestCase {
 	private ThreadSubscriptionMapper $threadSubscriptionMapper;
 	/** @var DraftMapper&MockObject */
 	private DraftMapper $draftMapper;
+	/** @var ThreadModeratorMapper&MockObject */
+	private ThreadModeratorMapper $threadModeratorMapper;
+	/** @var ThreadBanMapper&MockObject */
+	private ThreadBanMapper $threadBanMapper;
 	/** @var NotificationService&MockObject */
 	private NotificationService $notificationService;
 	/** @var IDBConnection&MockObject */
@@ -62,6 +68,8 @@ class ModerationServiceTest extends TestCase {
 		$this->readMarkerMapper = $this->createMock(ReadMarkerMapper::class);
 		$this->threadSubscriptionMapper = $this->createMock(ThreadSubscriptionMapper::class);
 		$this->draftMapper = $this->createMock(DraftMapper::class);
+		$this->threadModeratorMapper = $this->createMock(ThreadModeratorMapper::class);
+		$this->threadBanMapper = $this->createMock(ThreadBanMapper::class);
 		$this->notificationService = $this->createMock(NotificationService::class);
 		$this->db = $this->createMock(IDBConnection::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
@@ -76,6 +84,8 @@ class ModerationServiceTest extends TestCase {
 			$this->readMarkerMapper,
 			$this->threadSubscriptionMapper,
 			$this->draftMapper,
+			$this->threadModeratorMapper,
+			$this->threadBanMapper,
 			$this->notificationService,
 			$this->db,
 			$this->logger,

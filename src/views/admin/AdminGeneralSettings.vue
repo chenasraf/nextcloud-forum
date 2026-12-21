@@ -57,6 +57,15 @@
           </div>
         </FormSection>
 
+        <FormSection :title="strings.moderationTitle" :subtitle="strings.moderationDesc">
+          <div class="form-group">
+            <NcCheckboxRadioSwitch v-model="formData.thread_owner_moderation" type="switch">
+              {{ strings.threadOwnerModeration }}
+            </NcCheckboxRadioSwitch>
+            <p class="hint">{{ strings.threadOwnerModerationHint }}</p>
+          </div>
+        </FormSection>
+
         <FormSection :title="strings.editHistoryTitle" :subtitle="strings.editHistoryDesc">
           <div class="form-group">
             <NcCheckboxRadioSwitch v-model="formData.public_edit_history" type="switch">
@@ -161,6 +170,7 @@ interface Settings {
   count_subcategory_in_category_counts: boolean
   max_reply_depth: number
   enable_thread_summaries: boolean
+  thread_owner_moderation: boolean
 }
 
 export default defineComponent({
@@ -201,6 +211,7 @@ export default defineComponent({
         count_subcategory_in_category_counts: true,
         max_reply_depth: 5,
         enable_thread_summaries: true,
+        thread_owner_moderation: false,
       } as Settings,
       formData: {
         title: '',
@@ -212,6 +223,7 @@ export default defineComponent({
         count_subcategory_in_category_counts: true,
         max_reply_depth: 5,
         enable_thread_summaries: true,
+        thread_owner_moderation: false,
       } as Settings,
 
       strings: {
@@ -234,6 +246,13 @@ export default defineComponent({
         allowGuestAccessHint: t(
           'forum',
           'When enabled, unauthenticated users can view forum content in read-only mode',
+        ),
+        moderationTitle: t('forum', 'Thread moderation'),
+        moderationDesc: t('forum', 'Let people moderate the threads they start'),
+        threadOwnerModeration: t('forum', 'Thread owners moderate their threads'),
+        threadOwnerModerationHint: t(
+          'forum',
+          'When enabled, the owner of a thread can lock it, delete replies in it, ban people from replying, pick co-moderators and hand the thread to someone else. Co-moderators can lock the thread, delete replies and ban people. Category moderators keep full control. Each category can override this setting.',
         ),
         editHistoryTitle: t('forum', 'Edit history'),
         editHistoryDesc: t('forum', 'Control who can view the edit history of posts'),
@@ -293,7 +312,8 @@ export default defineComponent({
         this.formData.count_subcategory_in_category_counts !==
           this.originalData.count_subcategory_in_category_counts ||
         this.formData.max_reply_depth !== this.originalData.max_reply_depth ||
-        this.formData.enable_thread_summaries !== this.originalData.enable_thread_summaries
+        this.formData.enable_thread_summaries !== this.originalData.enable_thread_summaries ||
+        this.formData.thread_owner_moderation !== this.originalData.thread_owner_moderation
       )
     },
   },

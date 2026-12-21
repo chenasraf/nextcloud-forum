@@ -39,6 +39,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setAttachmentUploadFolderId(?int $value)
  * @method int|null getMaxReplyDepth()
  * @method void setMaxReplyDepth(?int $value)
+ * @method bool|null getThreadOwnerModeration()
+ * @method void setThreadOwnerModeration(?bool $value)
  * @method int getCreatedAt()
  * @method void setCreatedAt(int $value)
  * @method int getUpdatedAt()
@@ -63,6 +65,7 @@ class Category extends Entity implements JsonSerializable {
 	protected $hideChildrenOnCard;
 	protected $attachmentUploadFolderId;
 	protected $maxReplyDepth;
+	protected $threadOwnerModeration;
 	protected $threadCount;
 	protected $postCount;
 	protected $createdAt;
@@ -81,6 +84,7 @@ class Category extends Entity implements JsonSerializable {
 		$this->addType('hideChildrenOnCard', 'boolean');
 		$this->addType('attachmentUploadFolderId', 'integer');
 		$this->addType('maxReplyDepth', 'integer');
+		$this->addType('threadOwnerModeration', 'boolean');
 		$this->addType('threadCount', 'integer');
 		$this->addType('postCount', 'integer');
 		$this->addType('createdAt', 'integer');
@@ -102,6 +106,7 @@ class Category extends Entity implements JsonSerializable {
 			'attachmentUploadFolderId' => $this->getAttachmentUploadFolderId(),
 			'attachmentUploadResolvedPath' => $this->attachmentUploadResolvedPath,
 			'maxReplyDepth' => $this->getMaxReplyDepth(),
+			'threadOwnerModeration' => $this->getThreadOwnerModeration(),
 			'threadCount' => $this->getThreadCount(),
 			'postCount' => $this->getPostCount(),
 			'createdAt' => $this->getCreatedAt(),

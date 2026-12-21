@@ -7,6 +7,7 @@
       :is-deleted="isDeleted"
       :is-guest="isGuest"
       :clickable="clickable"
+      :disable-menu="disableMenu"
     />
     <div class="user-details" :class="{ 'details-inline': layout === 'inline' }">
       <div class="name-and-meta">
@@ -73,6 +74,10 @@ export default defineComponent({
     clickable: {
       type: Boolean,
       default: true,
+    },
+    disableMenu: {
+      type: Boolean,
+      default: false,
     },
     layout: {
       type: String as () => 'column' | 'inline',

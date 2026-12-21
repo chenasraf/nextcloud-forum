@@ -362,6 +362,48 @@ class CategoryControllerTest extends TestCase {
 		$this->controller->update(1, maxReplyDepth: $given);
 	}
 
+	/**
+	 * @return array<string, array{bool|string|null, bool|null}>
+	 */
+	public static function threadOwnerModerationUpdates(): array {
+		return [
+			'forum setting' => [null, null],
+			'enabled' => [true, true],
+			'disabled' => [false, false],
+		];
+	}
+
+	#[DataProvider('threadOwnerModerationUpdates')]
+	public function testUpdateSetsThreadOwnerModeration(bool|string|null $given, ?bool $stored): void {
+		$category = $this->createCategory(1, 1, 'Cat');
+		$category->setThreadOwnerModeration(true);
+
+		$this->categoryMapper->method('find')->willReturn($category);
+		$this->categoryMapper->expects($this->once())
+			->method('update')
+			->willReturnCallback(function ($updated) use ($stored) {
+				$this->assertSame($stored, $updated->getThreadOwnerModeration());
+				return $updated;
+			});
+
+		$this->controller->update(1, threadOwnerModeration: $given);
+	}
+
+	public function testUpdateLeavesThreadOwnerModerationUnchangedWhenOmitted(): void {
+		$category = $this->createCategory(1, 1, 'Cat');
+		$category->setThreadOwnerModeration(false);
+
+		$this->categoryMapper->method('find')->willReturn($category);
+		$this->categoryMapper->expects($this->once())
+			->method('update')
+			->willReturnCallback(function ($updated) {
+				$this->assertFalse($updated->getThreadOwnerModeration());
+				return $updated;
+			});
+
+		$this->controller->update(1, null, 'New Name');
+	}
+
 	public function testUpdateCategorySuccessfully(): void {
 		$categoryId = 1;
 		$newName = 'Updated Category';
@@ -1072,6 +1114,58 @@ class CategoryControllerTest extends TestCase {
 			});
 
 		$response = $this->controller->update(1, null, null, null, null, null, '__unset__', '__unset__', '2');
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+	}
+
+	public function testUpdateMovesChildCategoryUnderHeaderWhenParentIdSentAsNull(): void {
+		$category = $this->createCategory(1, 1, 'Child', 2);
+
+		// The framework binds a sent null to the '__unset__' default
+		$this->request->method('getParams')->willReturn(['id' => 1, 'headerId' => 5, 'parentId' => null]);
+		$this->categoryMapper->method('find')->willReturn($category);
+		$this->categoryMapper->expects($this->once())
+			->method('update')
+			->willReturnCallback(function ($cat) {
+				$this->assertNull($cat->getParentId());
+				$this->assertSame(5, $cat->getHeaderId());
+				return $cat;
+			});
+
+		$response = $this->controller->update(1, headerId: 5);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+	}
+
+	public function testUpdateClearsOverridesSentAsNull(): void {
+		$category = $this->createCategory(1, 1, 'Cat');
+		$category->setColor('#ff0000');
+		$category->setTextColor('#ffffff');
+		$category->setAttachmentUploadFolderId(99);
+		$category->setMaxReplyDepth(3);
+		$category->setThreadOwnerModeration(true);
+
+		$this->request->method('getParams')->willReturn([
+			'id' => 1,
+			'color' => null,
+			'textColor' => null,
+			'attachmentUploadFolderId' => null,
+			'maxReplyDepth' => null,
+			'threadOwnerModeration' => null,
+		]);
+		$this->categoryMapper->method('find')->willReturn($category);
+		$this->categoryMapper->expects($this->once())
+			->method('update')
+			->willReturnCallback(function ($cat) {
+				$this->assertNull($cat->getColor());
+				$this->assertNull($cat->getTextColor());
+				$this->assertNull($cat->getAttachmentUploadFolderId());
+				$this->assertNull($cat->getMaxReplyDepth());
+				$this->assertNull($cat->getThreadOwnerModeration());
+				return $cat;
+			});
+
+		$response = $this->controller->update(1);
 
 		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
 	}

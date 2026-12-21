@@ -48,6 +48,12 @@
             </template>
             {{ strings.delete }}
           </NcActionButton>
+          <NcActionButton v-if="canBanAuthor" @click="handleBan">
+            <template #icon>
+              <AccountCancelIcon :size="20" />
+            </template>
+            {{ strings.banFromThread }}
+          </NcActionButton>
           <NcActionButton v-if="post.canViewHistory" @click="handleViewHistory">
             <template #icon>
               <HistoryIcon :size="20" />
@@ -141,6 +147,7 @@ import DeleteIcon from '@icons/Delete.vue'
 import HistoryIcon from '@icons/History.vue'
 import LinkVariantIcon from '@icons/LinkVariant.vue'
 import AccountConvertIcon from '@icons/AccountConvert.vue'
+import AccountCancelIcon from '@icons/AccountCancel.vue'
 import UserInfo from '@/components/UserInfo'
 import PostReactions from '@/components/PostReactions'
 import PostEditForm from '@/components/PostEditForm'
@@ -168,6 +175,7 @@ export default defineComponent({
     HistoryIcon,
     LinkVariantIcon,
     AccountConvertIcon,
+    AccountCancelIcon,
     UserInfo,
     PostReactions,
     PostEditForm,
@@ -191,6 +199,16 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    /** Whether the viewer moderates the thread: can delete its replies and ban their authors */
+    canModerateThread: {
+      type: Boolean,
+      default: false,
+    },
+    /** The account that owns the thread, which cannot be banned from it */
+    threadOwnerId: {
+      type: String as PropType<string | null>,
+      default: null,
+    },
     canReply: {
       type: Boolean,
       default: false,
@@ -209,7 +227,7 @@ export default defineComponent({
       default: null,
     },
   },
-  emits: ['reply', 'reply-to-post', 'edit', 'delete', 'update', 'reassigned'],
+  emits: ['reply', 'reply-to-post', 'edit', 'delete', 'update', 'reassigned', 'ban'],
   setup() {
     const { canManageUsers } = useUserRole()
     return { canManageUsers }
@@ -234,6 +252,7 @@ export default defineComponent({
         directLink: t('forum', 'Direct link'),
         directLinkCopied: t('forum', 'Direct link copied to clipboard'),
         assignToAccount: t('forum', 'Assign to account'),
+        banFromThread: t('forum', 'Ban from thread'),
       },
     }
   },
@@ -252,10 +271,24 @@ export default defineComponent({
     canDelete(): boolean {
       // Authors can delete their own posts
       // Category moderators (including admins/moderators) can delete any post
+      // Thread moderators can delete replies, never the opening post
       if (!this.currentUser) {
         return false
       }
-      return this.currentUser.uid === this.post.authorId || this.canModerateCategory
+      return (
+        this.currentUser.uid === this.post.authorId ||
+        this.canModerateCategory ||
+        (this.canModerateThread && !this.isFirstPost)
+      )
+    },
+    canBanAuthor(): boolean {
+      return (
+        this.canModerateThread &&
+        !this.isFirstPost &&
+        !!this.currentUser &&
+        this.post.authorId !== this.currentUser.uid &&
+        this.post.authorId !== this.threadOwnerId
+      )
     },
     formattedContent(): string {
       // Content is already parsed by BBCodeService on the backend
@@ -280,6 +313,11 @@ export default defineComponent({
     handleReply() {
       this.closeActionsMenu()
       this.$emit('reply', this.post)
+    },
+
+    handleBan() {
+      this.closeActionsMenu()
+      this.$emit('ban', this.post)
     },
 
     handleReplyToPost() {

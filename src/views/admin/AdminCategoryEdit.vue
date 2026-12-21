@@ -221,6 +221,37 @@
           </div>
         </FormSection>
 
+        <!-- Thread moderation Section -->
+        <FormSection :title="strings.threadModeration" :subtitle="strings.threadModerationDesc">
+          <div class="form-group">
+            <NcCheckboxRadioSwitch
+              v-model="threadOwnerModerationMode"
+              value="default"
+              name="threadOwnerModerationMode"
+              type="radio"
+            >
+              {{ strings.threadOwnerModerationDefault }}
+            </NcCheckboxRadioSwitch>
+            <NcCheckboxRadioSwitch
+              v-model="threadOwnerModerationMode"
+              value="enabled"
+              name="threadOwnerModerationMode"
+              type="radio"
+            >
+              {{ strings.threadOwnerModerationEnabled }}
+            </NcCheckboxRadioSwitch>
+            <NcCheckboxRadioSwitch
+              v-model="threadOwnerModerationMode"
+              value="disabled"
+              name="threadOwnerModerationMode"
+              type="radio"
+            >
+              {{ strings.threadOwnerModerationDisabled }}
+            </NcCheckboxRadioSwitch>
+            <p class="help-text muted">{{ strings.threadOwnerModerationHelp }}</p>
+          </div>
+        </FormSection>
+
         <!-- Permissions Section -->
         <FormSection :title="strings.permissions" :subtitle="strings.permissionsDescription">
           <div class="form-grid">
@@ -399,6 +430,7 @@ export default defineComponent({
       attachmentPathMode: 'default' as 'default' | 'category',
       attachmentResolvedPath: null as string | null,
       replyDepthMode: 'default' as 'default' | 'category',
+      threadOwnerModerationMode: 'default' as 'default' | 'enabled' | 'disabled',
 
       strings: {
         back: t('forum', 'Back'),
@@ -488,6 +520,18 @@ export default defineComponent({
         repliesDesc: t('forum', 'Configure how replies nest in this category'),
         replyDepthDefault: t('forum', 'Use the forum setting'),
         replyDepthCategory: t('forum', 'Use a category-specific setting'),
+        threadModeration: t('forum', 'Thread moderation'),
+        threadModerationDesc: t(
+          'forum',
+          'Choose whether thread owners moderate the threads they start in this category',
+        ),
+        threadOwnerModerationDefault: t('forum', 'Use the forum setting'),
+        threadOwnerModerationEnabled: t('forum', 'Thread owners moderate their threads'),
+        threadOwnerModerationDisabled: t('forum', 'Only category moderators moderate threads'),
+        threadOwnerModerationHelp: t(
+          'forum',
+          'Thread owners can lock their thread, delete replies in it, ban people from replying, pick co-moderators and hand the thread to someone else. Category moderators keep full control either way.',
+        ),
       },
     }
   },
@@ -803,6 +847,12 @@ export default defineComponent({
       this.attachmentPathMode = category.attachmentUploadFolderId !== null ? 'category' : 'default'
       this.formData.maxReplyDepth = category.maxReplyDepth ?? this.forumMaxReplyDepth
       this.replyDepthMode = category.maxReplyDepth !== null ? 'category' : 'default'
+      this.threadOwnerModerationMode =
+        category.threadOwnerModeration === null || category.threadOwnerModeration === undefined
+          ? 'default'
+          : category.threadOwnerModeration
+            ? 'enabled'
+            : 'disabled'
 
       // When editing, don't track manual slug edits (slug is pre-populated from DB)
       this.slugManuallyEdited = false
@@ -937,6 +987,10 @@ export default defineComponent({
           attachmentUploadFolderId:
             this.attachmentPathMode === 'category' ? this.formData.attachmentUploadFolderId : null,
           maxReplyDepth: this.replyDepthMode === 'category' ? this.formData.maxReplyDepth : null,
+          threadOwnerModeration:
+            this.threadOwnerModerationMode === 'default'
+              ? null
+              : this.threadOwnerModerationMode === 'enabled',
         }
 
         // Set parent based on selection type

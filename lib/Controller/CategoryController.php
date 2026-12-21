@@ -236,6 +236,7 @@ class CategoryController extends OCSController {
 	 * @param bool $hideChildrenOnCard Whether to hide child categories on the parent card
 	 * @param int|null $attachmentUploadFolderId Optional Nextcloud file ID of the per-category upload folder
 	 * @param int|null $maxReplyDepth How many levels replies can nest in this category (0-10, 0 disables nested replies, null = use the forum setting)
+	 * @param bool|null $threadOwnerModeration Whether thread owners moderate their own threads in this category (null = use the forum setting)
 	 * @return DataResponse<Http::STATUS_CREATED, array<string, mixed>, array{}>
 	 *
 	 * 201: Category created
@@ -243,7 +244,7 @@ class CategoryController extends OCSController {
 	#[NoAdminRequired]
 	#[RequirePermission('canEditCategories')]
 	#[ApiRoute(verb: 'POST', url: '/api/categories')]
-	public function create(?int $headerId = null, string $name = '', string $slug = '', ?string $description = null, int $sortOrder = 0, ?string $color = null, ?string $textColor = null, ?int $parentId = null, bool $hideChildrenOnCard = false, ?int $attachmentUploadFolderId = null, ?int $maxReplyDepth = null): DataResponse {
+	public function create(?int $headerId = null, string $name = '', string $slug = '', ?string $description = null, int $sortOrder = 0, ?string $color = null, ?string $textColor = null, ?int $parentId = null, bool $hideChildrenOnCard = false, ?int $attachmentUploadFolderId = null, ?int $maxReplyDepth = null, ?bool $threadOwnerModeration = null): DataResponse {
 		try {
 			// Validate: either headerId (top-level) or parentId (child) must be set
 			if ($parentId !== null) {
@@ -273,6 +274,7 @@ class CategoryController extends OCSController {
 			$category->setHideChildrenOnCard($hideChildrenOnCard);
 			$category->setAttachmentUploadFolderId($attachmentUploadFolderId);
 			$category->setMaxReplyDepth($maxReplyDepth === null ? null : AdminSettingsService::clampReplyDepth($maxReplyDepth));
+			$category->setThreadOwnerModeration($threadOwnerModeration);
 			$category->setThreadCount(0);
 			$category->setPostCount(0);
 			$category->setCreatedAt(time());
@@ -301,6 +303,7 @@ class CategoryController extends OCSController {
 	 * @param bool|null $hideChildrenOnCard Whether to hide child categories on the parent card
 	 * @param int|string|null $attachmentUploadFolderId Category-specific upload folder ID ('__unset__' = not provided, null = use default, int = folder file ID)
 	 * @param int|string|null $maxReplyDepth How many levels replies can nest in this category ('__unset__' = not provided, null = use the forum setting, 0-10 = depth, 0 disables nested replies)
+	 * @param bool|string|null $threadOwnerModeration Whether thread owners moderate their own threads in this category ('__unset__' = not provided, null = use the forum setting)
 	 * @return DataResponse<Http::STATUS_OK, array<string, mixed>, array{}>
 	 *
 	 * 200: Category updated
@@ -308,9 +311,18 @@ class CategoryController extends OCSController {
 	#[NoAdminRequired]
 	#[RequirePermission('canEditCategories')]
 	#[ApiRoute(verb: 'PUT', url: '/api/categories/{id}')]
-	public function update(int $id, ?int $headerId = null, ?string $name = null, ?string $description = null, ?string $slug = null, ?int $sortOrder = null, ?string $color = '__unset__', ?string $textColor = '__unset__', string|int|null $parentId = '__unset__', ?bool $hideChildrenOnCard = null, string|int|null $attachmentUploadFolderId = '__unset__', string|int|null $maxReplyDepth = '__unset__'): DataResponse {
+	public function update(int $id, ?int $headerId = null, ?string $name = null, ?string $description = null, ?string $slug = null, ?int $sortOrder = null, ?string $color = '__unset__', ?string $textColor = '__unset__', string|int|null $parentId = '__unset__', ?bool $hideChildrenOnCard = null, string|int|null $attachmentUploadFolderId = '__unset__', string|int|null $maxReplyDepth = '__unset__', bool|string|null $threadOwnerModeration = '__unset__'): DataResponse {
 		try {
 			$category = $this->categoryMapper->find($id);
+
+			// The request treats an explicit null like a missing key and hands over the
+			// '__unset__' default, so a sent null has to be read from the raw parameters
+			$color = $this->sentNullOr('color', $color);
+			$textColor = $this->sentNullOr('textColor', $textColor);
+			$parentId = $this->sentNullOr('parentId', $parentId);
+			$attachmentUploadFolderId = $this->sentNullOr('attachmentUploadFolderId', $attachmentUploadFolderId);
+			$maxReplyDepth = $this->sentNullOr('maxReplyDepth', $maxReplyDepth);
+			$threadOwnerModeration = $this->sentNullOr('threadOwnerModeration', $threadOwnerModeration);
 
 			// Handle parentId changes
 			if ($parentId !== '__unset__') {
@@ -382,6 +394,11 @@ class CategoryController extends OCSController {
 			if ($maxReplyDepth !== '__unset__') {
 				$category->setMaxReplyDepth(
 					$maxReplyDepth === null ? null : AdminSettingsService::clampReplyDepth((int)$maxReplyDepth)
+				);
+			}
+			if ($threadOwnerModeration !== '__unset__') {
+				$category->setThreadOwnerModeration(
+					$threadOwnerModeration === null ? null : filter_var($threadOwnerModeration, FILTER_VALIDATE_BOOLEAN)
 				);
 			}
 			$category->setUpdatedAt(time());
@@ -672,5 +689,17 @@ class CategoryController extends OCSController {
 		/** @var array<string, mixed> $data */
 		$data = $category->jsonSerialize();
 		return $data;
+	}
+
+	/**
+	 * Return null when the request sent the key with a null value, otherwise the bound value
+	 *
+	 * @template T
+	 * @param T $value
+	 * @return T|null
+	 */
+	private function sentNullOr(string $key, mixed $value): mixed {
+		$params = $this->request->getParams();
+		return array_key_exists($key, $params) && $params[$key] === null ? null : $value;
 	}
 }

@@ -16,6 +16,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/preferences', component: () => import('@/views/UserPreferencesView.vue') },
   { path: '/search', component: () => import('@/views/SearchView.vue') },
   { path: '/bookmarks', component: () => import('@/views/BookmarksView.vue') },
+  { path: '/for-you', component: () => import('@/views/ForYouView.vue') },
   { path: '/admin', component: () => import('@/views/admin/AdminDashboard.vue') },
   { path: '/admin/settings', component: () => import('@/views/admin/AdminGeneralSettings.vue') },
   { path: '/admin/users', component: () => import('@/views/admin/AdminUserList.vue') },

@@ -290,3 +290,31 @@ export interface Template {
   createdAt: number
   updatedAt: number
 }
+
+export type ForYouItemType = 'mention' | 'reply' | 'thread'
+
+export type ForYouFilter = 'all' | 'mentions' | 'replies' | 'threads'
+
+/** An entry on the "For you" page */
+export interface ForYouItem {
+  key: string
+  type: ForYouItemType
+  createdAt: number
+  isRead: boolean
+  thread: { id: number; title: string; slug: string }
+  /** The post mentioning or replying to you, or the newest post of a subscribed thread */
+  postId: number | null
+  actor: User | null
+  /** Plain-text start of the post; null for subscribed threads */
+  excerpt: string | null
+  /** Unread posts of a subscribed thread; null for mentions and replies */
+  unreadCount: number | null
+}
+
+export interface ForYouSummary {
+  mentions: number
+  replies: number
+  threads: number
+  total: number
+  newestAt: number | null
+}

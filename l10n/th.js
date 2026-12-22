@@ -35,6 +35,9 @@ OC.L10N.register(
     "Uncategorized" : "ไม่ได้จัดหมวดหมู่",
     "Templates" : "เทมเพลต",
     "Name" : "ชื่อ",
+    "Owner" : "เจ้าของ",
+    "Transfer" : "โอนย้าย",
+    "Remove" : "ลบออก",
     "Refresh" : "รีเฟรช",
     "Error" : "ข้อผิดพลาด",
     "Searching …" : "กำลังค้นหา …",
@@ -56,7 +59,6 @@ OC.L10N.register(
     "Oldest first" : "เก่าที่สุดก่อน",
     "Reset" : "รีเซ็ต",
     "ID" : "ID",
-    "Owner" : "เจ้าของ",
     "Actions" : "การกระทำ",
     "Email" : "อีเมล",
     "Status" : "สถานะ"

@@ -48,6 +48,8 @@ OC.L10N.register(
     "Views" : "Vistas",
     "Title" : "Títol",
     "Unsaved changes" : "Modificacions pas enregistradas",
+    "Add" : "Apondre",
+    "Remove" : "Suprimir",
     "Refresh" : "Refrescar",
     "Mark as read" : "Marcar coma legit",
     "Error" : "Error",

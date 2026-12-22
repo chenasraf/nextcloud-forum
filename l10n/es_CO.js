@@ -37,6 +37,7 @@ OC.L10N.register(
     "Content" : "Contenido",
     "Title" : "Título",
     "Unsaved changes" : "Cambios no guardados",
+    "Add" : "Guardar",
     "Refresh" : "Actualizar",
     "Created" : "Creado",
     "by" : "por",

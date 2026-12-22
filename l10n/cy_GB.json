@@ -32,6 +32,7 @@
     "Views" : "Dangosiadau",
     "Saving draft …" : "Yn cadw drafft …",
     "Draft saved" : "Cadwyd y drafft",
+    "Owner" : "Perchennog",
     "Refresh" : "Ail-lwytho",
     "Error" : "Gwall",
     "by" : "gan",
@@ -45,7 +46,6 @@
     "Newest first" : "Diweddaraf gyntaf",
     "Oldest first" : "Hynaf gyntaf",
     "ID" : "ID",
-    "Owner" : "Perchennog",
     "Actions" : "Gweithredoedd",
     "Email" : "E-bost",
     "Status" : "Statws"

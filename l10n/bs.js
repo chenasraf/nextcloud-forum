@@ -24,6 +24,7 @@ OC.L10N.register(
     "Name" : "Ime",
     "Content" : "Sadržaj",
     "Title" : "Naslov",
+    "Owner" : "Vlasnik",
     "Error" : "Greška",
     "by" : "od strane",
     "Navigation" : "Navigacija",
@@ -36,7 +37,6 @@ OC.L10N.register(
     "Appearance" : "Izgled",
     "Colors" : "Boje",
     "Reset" : "Poništi",
-    "Owner" : "Vlasnik",
     "Actions" : "Radnje",
     "Members" : "Članovi",
     "Email" : "E-pošta"

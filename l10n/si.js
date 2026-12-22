@@ -26,6 +26,9 @@ OC.L10N.register(
     "Save" : "Save",
     "Current version" : "වත්මන් අනුවාදය",
     "Name" : "නම",
+    "Owner" : "හිමිකරු",
+    "Add" : "එකතු කරන්න",
+    "Remove" : "ඉවත් කරන්න",
     "Error" : "දෝෂය",
     "Files" : "ගොනු",
     "Signature" : "අත්සන",
@@ -35,7 +38,6 @@ OC.L10N.register(
     "Enabled" : "සබල කර ඇත",
     "Preview" : "පෙරදසුන",
     "Attachments" : "ඇමිණුම්",
-    "Owner" : "හිමිකරු",
     "Actions" : "ක්‍රියාමාර්ග"
 },
 "nplurals=2; plural=(n != 1);");

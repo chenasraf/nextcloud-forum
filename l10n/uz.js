@@ -47,6 +47,9 @@ OC.L10N.register(
     "Views" : "Koʻrishlar",
     "Title" : "Sarlavha",
     "Unsaved changes" : "Saqlanmagan o'zgarishlar",
+    "Owner" : "Egasi",
+    "Add" : "Qo'shish",
+    "Remove" : "O'chirish",
     "Refresh" : "Yangilash",
     "Error" : "Xatolik",
     "Searching …" : "Qidirilmoqda …",
@@ -76,7 +79,6 @@ OC.L10N.register(
     "Failed to save settings" : "Sozlamalarni saqlab bo'lmadi",
     "Colors" : "Ranglar",
     "Reset" : "Qayta tiklash",
-    "Owner" : "Egasi",
     "Actions" : "Faolliklar",
     "Email" : "E-pochta",
     "Status" : "Holat"

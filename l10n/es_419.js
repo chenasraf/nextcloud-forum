@@ -37,6 +37,8 @@ OC.L10N.register(
     "Content" : "Contenido",
     "Title" : "Título",
     "Unsaved changes" : "Cambios no guardados",
+    "Owner" : "Dueño",
+    "Add" : "Guardar",
     "Refresh" : "Actualizar",
     "by" : "por",
     "Subscribe" : "Suscribir",
@@ -53,7 +55,6 @@ OC.L10N.register(
     "Oldest first" : "Más antiguo primero",
     "Reset" : "Restaurar",
     "ID" : "ID",
-    "Owner" : "Dueño",
     "Actions" : "Acciones",
     "Members" : "Miembros",
     "Joined" : "Se ha unido"

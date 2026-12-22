@@ -39,6 +39,8 @@ OC.L10N.register(
     "Templates" : "Plantillas",
     "Name" : "Nombre",
     "Content" : "Contenido",
+    "Add" : "Agregar",
+    "Remove" : "Eliminar",
     "Refresh" : "Recargar",
     "Error" : "Error",
     "Created" : "Creado",

@@ -22,6 +22,7 @@
     "Name" : "Ime",
     "Content" : "Sadržaj",
     "Title" : "Naslov",
+    "Owner" : "Vlasnik",
     "Error" : "Greška",
     "by" : "od strane",
     "Navigation" : "Navigacija",
@@ -34,7 +35,6 @@
     "Appearance" : "Izgled",
     "Colors" : "Boje",
     "Reset" : "Poništi",
-    "Owner" : "Vlasnik",
     "Actions" : "Radnje",
     "Members" : "Članovi",
     "Email" : "E-pošta"

@@ -34,6 +34,8 @@
     "Name" : "Nombre",
     "Content" : "Contenido",
     "Unsaved changes" : "Cambios no guardados",
+    "Owner" : "Dueño",
+    "Add" : "Guardar",
     "Refresh" : "Actualizar",
     "Error" : "Error",
     "Created" : "Creado",
@@ -53,7 +55,6 @@
     "Oldest first" : "Más antiguo primero",
     "Reset" : "Restablecer",
     "ID" : "ID",
-    "Owner" : "Dueño",
     "Actions" : "Acciones",
     "Members" : "Miembros",
     "Joined" : "Se ha unido"

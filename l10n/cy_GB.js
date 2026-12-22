@@ -34,6 +34,7 @@ OC.L10N.register(
     "Views" : "Dangosiadau",
     "Saving draft …" : "Yn cadw drafft …",
     "Draft saved" : "Cadwyd y drafft",
+    "Owner" : "Perchennog",
     "Refresh" : "Ail-lwytho",
     "Error" : "Gwall",
     "by" : "gan",
@@ -47,7 +48,6 @@ OC.L10N.register(
     "Newest first" : "Diweddaraf gyntaf",
     "Oldest first" : "Hynaf gyntaf",
     "ID" : "ID",
-    "Owner" : "Perchennog",
     "Actions" : "Gweithredoedd",
     "Email" : "E-bost",
     "Status" : "Statws"

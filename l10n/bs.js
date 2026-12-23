@@ -25,6 +25,8 @@ OC.L10N.register(
     "Content" : "Sadržaj",
     "Title" : "Naslov",
     "Owner" : "Vlasnik",
+    "Add" : "Dodaj",
+    "Remove" : "Ukloni",
     "Error" : "Greška",
     "by" : "od strane",
     "Navigation" : "Navigacija",

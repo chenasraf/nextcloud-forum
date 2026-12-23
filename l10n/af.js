@@ -27,6 +27,7 @@ OC.L10N.register(
     "Direct link" : "Direkte skakel",
     "Save" : "Stoor",
     "Unsaved changes" : "Onbewaarde veranderinge",
+    "Add" : "Voeg toe",
     "Back to {category}" : "Terug na {category}",
     "by" : "deur",
     "Subscribe" : "Teken in",

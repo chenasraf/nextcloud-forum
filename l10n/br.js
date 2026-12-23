@@ -32,6 +32,7 @@ OC.L10N.register(
     "Name" : "Anv",
     "Title" : "Titl",
     "Unsaved changes" : "Kemmoù n'int ket bet enrollet",
+    "Transfer" : "Treuzkas",
     "Refresh" : "Freskaat",
     "Error" : "Fazi",
     "Created" : "Krouet",

@@ -159,6 +159,7 @@ OC.L10N.register(
     "Draft saved" : "Borrador guardado",
     "Unsaved changes" : "Cambios no guardados",
     "Owner" : "Dueño",
+    "Transfer" : "Transferencia",
     "Add" : "Agregar",
     "Refresh" : "Actualizar",
     "An unexpected error occurred" : "Ocurrió un error inesperado",

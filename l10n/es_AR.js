@@ -39,6 +39,7 @@ OC.L10N.register(
     "Templates" : "Plantillas",
     "Name" : "Nombre",
     "Content" : "Contenido",
+    "Transfer" : "Transferir",
     "Add" : "Agregar",
     "Remove" : "Eliminar",
     "Refresh" : "Recargar",

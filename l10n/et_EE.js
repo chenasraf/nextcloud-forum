@@ -294,6 +294,8 @@ OC.L10N.register(
     "Unsaved changes" : "Salvestamata muutused",
     "Owner" : "Omanik",
     "Transfer" : "Failiedastus",
+    "No co-moderators" : "Kaasmoderaatoreid pole",
+    "Add a co-moderator" : "Lisa kaasmoderaator",
     "Add" : "Lisa",
     "Remove" : "Eemalda",
     "Ban" : "Sea suhtluskeeld",

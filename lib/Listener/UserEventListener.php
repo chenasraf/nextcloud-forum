@@ -9,6 +9,7 @@ namespace OCA\Forum\Listener;
 
 use OCA\Forum\Db\ForumUserMapper;
 use OCA\Forum\Db\RoleMapper;
+use OCA\Forum\Service\AdminSettingsService;
 use OCA\Forum\Service\StatsService;
 use OCA\Forum\Service\UserRoleService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -27,6 +28,7 @@ class UserEventListener implements IEventListener {
 		private StatsService $statsService,
 		private UserRoleService $userRoleService,
 		private RoleMapper $roleMapper,
+		private AdminSettingsService $settingsService,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -59,7 +61,12 @@ class UserEventListener implements IEventListener {
 			$this->userRoleService->assignRole($userId, $defaultRole->getId(), skipIfExists: true);
 			$this->logger->info("Assigned default user role to new Nextcloud user: {$userId}");
 		} catch (DoesNotExistException $ex) {
-			$this->logger->error("Default role not found, cannot assign role to new user: {$userId}");
+			if ($this->settingsService->getSetting(AdminSettingsService::SETTING_IS_INITIALIZED) === true) {
+				$this->logger->error("Default role not found, cannot assign role to new user: {$userId}");
+			} else {
+				// The roles are created when an admin sets up the forum, which also assigns them to all existing users
+				$this->logger->debug("Forum is not set up yet, the setup will assign the default role to user: {$userId}");
+			}
 		} catch (\Exception $ex) {
 			$this->logger->error("Failed to assign default user role to new user: {$userId}", [
 				'exception' => $ex->getMessage(),

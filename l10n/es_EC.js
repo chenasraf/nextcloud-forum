@@ -99,6 +99,7 @@ OC.L10N.register(
     "Can view" : "Puede ver",
     "Can moderate" : "Puede moderar",
     "Allow" : "Permitir",
+    "Pick a color" : "Elige un color",
     "Change color" : "Cambiar color",
     "Account" : "Cuenta",
     "Cancel" : "Cancelar",

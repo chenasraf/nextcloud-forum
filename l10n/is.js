@@ -33,6 +33,7 @@ OC.L10N.register(
     "Category" : "Flokkur",
     "Can view" : "Getur skoðað",
     "Allow" : "Leyfa",
+    "Pick a color" : "Veldu lit",
     "Change color" : "Breyta lit",
     "Account" : "Aðgangur",
     "Cancel" : "Cancel",

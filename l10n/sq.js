@@ -21,6 +21,7 @@ OC.L10N.register(
     "Close" : "Mbylleni",
     "Category" : "Kategori",
     "Allow" : "Lejo",
+    "Pick a color" : "Zgjidhni një ngjyrë",
     "Account" : "Llogari",
     "Cancel" : "Cancel",
     "Create" : "Krijo",

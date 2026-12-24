@@ -29,6 +29,7 @@ OC.L10N.register(
     "Unread" : "Ensin lleer",
     "Category" : "Categoría",
     "Allow" : "Permitir",
+    "Pick a color" : "Escueyi un color",
     "Change color" : "Camudar el color",
     "Account" : "Cuenta",
     "Cancel" : "Cancel",

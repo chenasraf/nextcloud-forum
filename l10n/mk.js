@@ -32,6 +32,7 @@ OC.L10N.register(
     "Unread" : "Непрочитана",
     "Can view" : "Може да гледа",
     "Allow" : "Дозволи",
+    "Pick a color" : "Избери боја",
     "Change color" : "Промени боја",
     "Account" : "Сметка",
     "Cancel" : "Откажи",

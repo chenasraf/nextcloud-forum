@@ -47,6 +47,7 @@ OC.L10N.register(
     "Unread" : "Непрачытанае",
     "Category" : "Катэгорыя",
     "Allow" : "Дазволіць",
+    "Pick a color" : "Выберыце колер",
     "Change color" : "Змяніць колер",
     "Account" : "Уліковы запіс",
     "Cancel" : "Скасаваць",

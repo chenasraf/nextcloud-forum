@@ -18,6 +18,7 @@ OC.L10N.register(
     "Pick a color" : "Izaberite boju",
     "Cancel" : "Poništi",
     "Deleted" : "Obrisano",
+    "Restore" : "Vrati",
     "Delete permanently" : "Obriši zauvek",
     "Move" : "Premesti",
     "Back" : "Nazad",

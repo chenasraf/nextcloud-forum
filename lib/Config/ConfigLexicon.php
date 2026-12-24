@@ -13,8 +13,13 @@ use OCP\Config\Lexicon\Strictness;
 use OCP\Config\ValueType;
 
 class ConfigLexicon implements ILexicon {
+	/**
+	 * Other apps read keys from the forum's config that it cannot declare, such as Custom Menu's
+	 * `app.navigation.name` (lexicon keys cannot contain dots). WARNING would log every such read
+	 * in the forum's name.
+	 */
 	public function getStrictness(): Strictness {
-		return Strictness::WARNING;
+		return Strictness::NOTICE;
 	}
 
 	public function getAppConfigs(): array {

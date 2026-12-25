@@ -36,6 +36,7 @@ OC.L10N.register(
     "No description available" : "Nessuna descrizione disponibile",
     "Unread" : "Da leggere",
     "Category" : "Categoria",
+    "Can view" : "Può visualizzare",
     "Allow" : "Consenti",
     "Pick a color" : "Scegli un colore",
     "Change color" : "Cambia colore",

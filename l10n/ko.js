@@ -31,6 +31,7 @@ OC.L10N.register(
     "Category" : "분류",
     "Can view" : "볼 수 있음",
     "Allow" : "허용",
+    "Pick a color" : "색 선택",
     "Change color" : "색깔 바꾸기",
     "Account" : "계정",
     "Cancel" : "취소",

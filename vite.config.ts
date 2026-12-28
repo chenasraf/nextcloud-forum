@@ -54,7 +54,7 @@ export default createAppConfig(
           },
         },
         checker({
-          vueTsc: true,
+          vueTsc: { root: __dirname, buildMode: false },
         }),
         visualizer({
           open: process.env.VITE_BUILD_ANALYZE === 'true',

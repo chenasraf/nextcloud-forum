@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createComponentMock } from '@/test-utils'
 import { createMockThread, createMockUser } from '@/test-mocks'
 import type { ThreadModerationState, ThreadViewerPermissions } from '@/types'
@@ -124,7 +124,7 @@ describe('ThreadModerationDialog', () => {
     const unban = wrapper
       .find('.bans-section')
       .findAllComponents({ name: 'NcButton' })
-      .find((b) => b.text() === 'Unban')
+      .find((b: VueWrapper) => b.text() === 'Unban')
     // The NcButton mock declares no emits, so a DOM click would fire twice
     unban!.vm.$emit('click')
     await flushPromises()

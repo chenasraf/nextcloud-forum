@@ -32,7 +32,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue'
+import { defineComponent, type PropType } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -52,7 +52,7 @@ export default defineComponent({
   },
   props: {
     open: { type: Boolean, required: true },
-    replyId: { type: Number, default: null },
+    replyId: { type: Number as PropType<number | null>, default: null },
     restoring: { type: Boolean, default: false },
   },
   emits: ['update:open', 'restore'],

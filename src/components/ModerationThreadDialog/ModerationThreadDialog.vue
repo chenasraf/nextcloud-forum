@@ -73,7 +73,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue'
+import { defineComponent, type PropType } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -99,7 +99,7 @@ export default defineComponent({
   },
   props: {
     open: { type: Boolean, required: true },
-    threadId: { type: Number, default: null },
+    threadId: { type: Number as PropType<number | null>, default: null },
     threadTitle: { type: String, default: '' },
     restoring: { type: Boolean, default: false },
     deleting: { type: Boolean, default: false },

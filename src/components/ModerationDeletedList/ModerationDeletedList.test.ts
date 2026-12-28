@@ -45,8 +45,7 @@ const defaultProps = {
   perPage: 20,
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mountWith(props: Record<string, any>) {
+function mountWith(props: InstanceType<typeof ModerationDeletedList>['$props']) {
   return mount(ModerationDeletedList, {
     props,
     global: {

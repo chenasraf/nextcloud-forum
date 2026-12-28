@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import type { ComponentPublicInstance } from 'vue'
 import { createIconMock } from '@/test-utils'
 
 // Uses global mock for @/axios from test-setup.ts
@@ -116,7 +117,7 @@ describe('ThreadSummary', () => {
 
     const wrapper = createWrapper()
     await flushPromises()
-    wrapper.findComponent('.summary-close').vm.$emit('click')
+    wrapper.findComponent<ComponentPublicInstance>('.summary-close').vm.$emit('click')
 
     expect(wrapper.emitted('close')).toHaveLength(1)
   })

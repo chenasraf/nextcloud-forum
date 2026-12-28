@@ -2,7 +2,7 @@
   <div class="color-picker-preset">
     <label v-if="label" class="color-picker-label">{{ label }}</label>
     <NcColorPicker
-      :model-value="modelValue"
+      :model-value="modelValue ?? undefined"
       :palette="presets"
       :advanced-fields="true"
       @update:model-value="$emit('update:modelValue', $event)"

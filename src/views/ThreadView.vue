@@ -485,6 +485,7 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue'
+import type { LocationQuery } from 'vue-router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -956,7 +957,7 @@ export default defineComponent({
         this.inlineReplyTargetId = null
 
         // Update URL query param without triggering the watcher
-        const query = { ...this.$route.query, page: String(newPage) }
+        const query: LocationQuery = { ...this.$route.query, page: String(newPage) }
         delete query.post
         this.$router.replace({ query })
 

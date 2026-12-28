@@ -138,7 +138,23 @@
 
 <script lang="ts">
 import { defineAsyncComponent, defineComponent, type PropType } from 'vue'
-const TemplateModal = defineAsyncComponent(() => import('@/components/TemplateModal'))
+
+// TemplateModal embeds BBCodeEditor, which embeds this toolbar. Spelling out the
+// modal's public API here keeps TypeScript from inferring the three components'
+// types from each other in a loop, which would collapse all of them to `{}`.
+interface TemplateModalComponent {
+  new (): {
+    $props: {
+      open: boolean
+      editorContext?: 'thread' | 'reply' | null
+      'onUpdate:open'?: (value: boolean) => void
+      onInsert?: (content: string) => void
+    }
+  }
+}
+const TemplateModal: TemplateModalComponent = defineAsyncComponent(
+  () => import('@/components/TemplateModal'),
+)
 import TextBoxIcon from '@icons/TextBox.vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcActions from '@nextcloud/vue/components/NcActions'

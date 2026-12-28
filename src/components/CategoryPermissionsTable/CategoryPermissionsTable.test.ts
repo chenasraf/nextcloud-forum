@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createNcCheckboxRadioSwitchMock } from '@/test-utils'
+import { createMockCategory } from '@/test-mocks'
 import CategoryPermissionsTable from './CategoryPermissionsTable.vue'
 import type { CategoryPermission } from './CategoryPermissionsTable.vue'
 import type { CategoryHeader } from '@/types'
@@ -28,7 +29,7 @@ function createHeaders(): CategoryHeader[] {
       sortOrder: 0,
       createdAt: 0,
       categories: [
-        {
+        createMockCategory({
           id: 10,
           headerId: 1,
           name: 'Announcements',
@@ -39,8 +40,8 @@ function createHeaders(): CategoryHeader[] {
           postCount: 20,
           createdAt: 0,
           updatedAt: 0,
-        },
-        {
+        }),
+        createMockCategory({
           id: 11,
           headerId: 1,
           name: 'Off-topic',
@@ -51,7 +52,7 @@ function createHeaders(): CategoryHeader[] {
           postCount: 10,
           createdAt: 0,
           updatedAt: 0,
-        },
+        }),
       ],
     },
     {
@@ -61,7 +62,7 @@ function createHeaders(): CategoryHeader[] {
       sortOrder: 1,
       createdAt: 0,
       categories: [
-        {
+        createMockCategory({
           id: 20,
           headerId: 2,
           name: 'Bug reports',
@@ -72,7 +73,7 @@ function createHeaders(): CategoryHeader[] {
           postCount: 30,
           createdAt: 0,
           updatedAt: 0,
-        },
+        }),
       ],
     },
   ]

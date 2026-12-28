@@ -30,6 +30,8 @@
  * - `@nextcloud/dialogs` (showSuccess, showError, showWarning)
  */
 
+import { vi } from 'vitest'
+
 /**
  * Create a mock for an icon component from vue-material-design-icons.
  *

@@ -122,7 +122,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue'
+import { defineComponent, type PropType } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcDateTime from '@nextcloud/vue/components/NcDateTime'
@@ -157,9 +157,9 @@ export default defineComponent({
     page: { type: Number, required: true },
     perPage: { type: Number, required: true },
     loading: { type: Boolean, default: false },
-    error: { type: String, default: null },
-    restoring: { type: Number, default: null },
-    deleting: { type: Number, default: null },
+    error: { type: String as PropType<string | null>, default: null },
+    restoring: { type: Number as PropType<number | null>, default: null },
+    deleting: { type: Number as PropType<number | null>, default: null },
     selectedIds: { type: Array as () => number[], default: () => [] },
     bulkDeleting: { type: Boolean, default: false },
   },

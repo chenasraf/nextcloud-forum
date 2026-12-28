@@ -21,6 +21,7 @@ OC.L10N.register(
     "Accounts" : "Профили",
     "Categories" : "Категории",
     "Moderation" : "Модериране /Наблюдаване/",
+    "Log in" : "Log in",
     "Hello world!" : "Здравей Свят!",
     "Code" : "Код",
     "Quote" : "Оферта",

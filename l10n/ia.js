@@ -18,6 +18,7 @@ OC.L10N.register(
     "Restore" : "Restaurar",
     "Delete permanently" : "Deler permanentemente",
     "Select all" : "Selectionar toto",
+    "Retry" : "Retry",
     "Move" : "Mover",
     "Back" : "Retro",
     "Reply" : "Responde",

@@ -35,6 +35,7 @@ OC.L10N.register(
     "Deleted" : "Cantzelladu",
     "Restore" : "Riprìstina",
     "Delete permanently" : "Cantzella in manera definitiva",
+    "Retry" : "Retry",
     "Move" : "Tràmuda",
     "Page not found" : "Pàgina no agatada",
     "Back" : "In segus",

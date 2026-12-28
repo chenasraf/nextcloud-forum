@@ -21,6 +21,7 @@ OC.L10N.register(
     "Restore" : "Geri qaytar",
     "Delete permanently" : "Həmişəlik sil",
     "Select all" : "Hamısıı seç",
+    "Retry" : "Retry",
     "Move" : "Move",
     "Back" : "Geri",
     "Edit" : "Dəyişiklik et",

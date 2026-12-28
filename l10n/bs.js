@@ -19,6 +19,7 @@ OC.L10N.register(
     "Restore" : "Obnovi",
     "Delete permanently" : "Obriši trajno",
     "Select all" : "Označi sve",
+    "Retry" : "Retry",
     "Move" : "Move",
     "Back" : "Nazad",
     "Edit" : "Izmjeni",

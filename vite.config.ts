@@ -54,7 +54,7 @@ export default createAppConfig(
           },
         },
         checker({
-          vueTsc: { root: __dirname, buildMode: false },
+          vueTsc: { root: __dirname, tsconfigPath: 'tsconfig.app.json' },
         }),
         visualizer({
           open: process.env.VITE_BUILD_ANALYZE === 'true',

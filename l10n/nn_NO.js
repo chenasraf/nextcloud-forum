@@ -50,6 +50,7 @@ OC.L10N.register(
     "Add" : "Legg til",
     "Remove" : "Fjern",
     "Refresh" : "Last inn på nytt",
+    "All" : "Alle",
     "Error" : "Feil",
     "by" : "av",
     "Notifications" : "Varsel",

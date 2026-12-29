@@ -41,6 +41,7 @@ OC.L10N.register(
     "Add" : "Tambah",
     "Refresh" : "Refresh",
     "Back to {name}" : "Kembali ke {name}",
+    "All" : "Semua",
     "Error" : "Ralat",
     "Created" : "Dicipta",
     "Back to {category}" : "Kembali ke {category}",

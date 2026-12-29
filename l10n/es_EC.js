@@ -182,6 +182,7 @@ OC.L10N.register(
     "Thread created" : "Hilo creado",
     "Failed to create thread" : "Error al crear hilo",
     "No category specified" : "No se especificó categoría",
+    "Mark all as read" : "Marcar todos como leídos",
     "Error" : "Error",
     "Created" : "Creado",
     "Threads ({count})" : "Hilos ({count})",

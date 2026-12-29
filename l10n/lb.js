@@ -41,6 +41,7 @@ OC.L10N.register(
     "Add" : "Bäisetzen",
     "Remove" : "Ewechhuelen",
     "Refresh" : "Opfrëschen",
+    "All" : "All",
     "Error" : "Fehler",
     "by" : "vun",
     "Subscribe" : "Umellen",

@@ -162,6 +162,8 @@ OC.L10N.register(
     "Refresh" : "Refrescar",
     "Mark as read" : "Marcar como leído",
     "In {category}" : "En {category}",
+    "Mentions" : "Menciones",
+    "Followed threads" : "Hilos suscritos",
     "Error" : "Error",
     "Created" : "Creado",
     "Searching …" : "Buscando  …",

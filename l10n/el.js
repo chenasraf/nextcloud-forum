@@ -311,6 +311,8 @@ OC.L10N.register(
     "Failed to create thread" : "Αποτυχία δημιουργίας θέματος",
     "No category specified" : "Δεν ορίστηκε κατηγορία",
     "You do not have permission to create threads in this category." : "Δεν έχετε δικαίωμα να δημιουργείτε θέματα σε αυτή την κατηγορία.",
+    "Mentions" : "Αναφορές",
+    "Followed threads" : "Ακολουθούμενες συζητήσεις",
     "Error" : "Σφάλμα",
     "Created" : "Δημιουργήθηκε",
     "Threads ({count})" : "Θέματα ({count})",

@@ -41,6 +41,7 @@ OC.L10N.register(
     "Owner" : "Dueño",
     "Add" : "Guardar",
     "Refresh" : "Actualizar",
+    "Mark all as read" : "Marcar todos como leídos",
     "Error" : "Error",
     "Created" : "Creado",
     "by" : "por",

@@ -293,6 +293,8 @@ OC.L10N.register(
     "Failed to create thread" : "Vlákno se nepodařilo vytvořit",
     "No category specified" : "Neurčena žádná kategorie",
     "You do not have permission to create threads in this category." : "Nemáte oprávnění pro vytváření vláken v této kategorii.",
+    "Followed threads" : "Sledovaná vlákna",
+    "Mention" : "Zmínit",
     "Error" : "Error",
     "Created" : "Vytvořeno",
     "Threads ({count})" : "Vlákna ({count})",

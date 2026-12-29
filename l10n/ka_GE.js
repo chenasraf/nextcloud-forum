@@ -39,6 +39,8 @@ OC.L10N.register(
     "Unsaved changes" : "შეუნახავი ცვლილებები",
     "Refresh" : "განახლება",
     "Mark as read" : "წაკითხულად მონიშვნა",
+    "Mark all as read" : "ყველას წაკითხულად მონიშვნა",
+    "All" : "ყველა",
     "Error" : "შეცდომა",
     "Created" : "შექმნილია",
     "by" : "სუბიექტი:",

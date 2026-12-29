@@ -48,6 +48,8 @@ OC.L10N.register(
     "Remove" : "Hiqe",
     "Refresh" : "Rifreskoje",
     "Mark as read" : "Shënoje si të lexuar",
+    "Mark all as read" : "Shënoji krejt si të lexuar",
+    "All" : "Të gjithë",
     "Error" : "Gabim",
     "Created" : "U krijua",
     "by" : "nga",

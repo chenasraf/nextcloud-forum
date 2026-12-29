@@ -65,6 +65,8 @@ OC.L10N.register(
     "Remove" : "Borrar",
     "Back to home" : "Regresar al inicio",
     "Refresh" : "Actualizar",
+    "Mark all as read" : "Marcar todos como leídos",
+    "Someone" : "Alguien",
     "Error" : "Error",
     "Created" : "Creado",
     "Searching …" : "Buscando  …",

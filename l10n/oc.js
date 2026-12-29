@@ -52,6 +52,8 @@ OC.L10N.register(
     "Remove" : "Suprimir",
     "Refresh" : "Refrescar",
     "Mark as read" : "Marcar coma legit",
+    "Mark all as read" : "Marcar totes coma legits",
+    "All" : "Tot",
     "Error" : "Error",
     "Searching …" : "Recèrca…",
     "Back to {category}" : "Tornar a {category}",

@@ -29,6 +29,7 @@ OC.L10N.register(
     "Content" : "Contento",
     "Title" : "Titulo",
     "Refresh" : "Refrescar",
+    "All" : "Tote",
     "Error" : "Error",
     "by" : "per",
     "Subscribe" : "Subscribe",

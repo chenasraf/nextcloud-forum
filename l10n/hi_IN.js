@@ -41,6 +41,7 @@ OC.L10N.register(
     "Remove" : "हटाएँ",
     "Refresh" : "रीफ़्रेश करें",
     "Back to {name}" : "{name} पर वापस जाएँ",
+    "All" : "सभी",
     "Error" : "त्रुटि",
     "Created" : "बनाया गया",
     "Back to {category}" : "{category} पर वापस जाएँ",

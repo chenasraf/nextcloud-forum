@@ -40,6 +40,7 @@ OC.L10N.register(
     "Unsaved changes" : "Cambios no guardados",
     "Add" : "Guardar",
     "Refresh" : "Actualizar",
+    "Mark all as read" : "Marcar todos como leídos",
     "Error" : "Error",
     "Created" : "Creado",
     "Back to {category}" : "Volver a {category}",

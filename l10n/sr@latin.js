@@ -32,6 +32,8 @@ OC.L10N.register(
     "Owner" : "Vlasnik",
     "Add" : "Dodaj",
     "Remove" : "Ukloni",
+    "Mark all as read" : "Označi sve kao pročitano",
+    "All" : "Sve",
     "Error" : "Greška",
     "Navigation" : "Navigacija",
     "Files" : "Fajlovi",

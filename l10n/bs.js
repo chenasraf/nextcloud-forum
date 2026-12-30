@@ -32,6 +32,7 @@ OC.L10N.register(
     "Owner" : "Vlasnik",
     "Add" : "Dodaj",
     "Remove" : "Ukloni",
+    "All" : "Sve",
     "Error" : "Greška",
     "by" : "od strane",
     "Navigation" : "Navigacija",

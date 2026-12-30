@@ -34,6 +34,7 @@ OC.L10N.register(
     "Unsaved changes" : "Kemmoù n'int ket bet enrollet",
     "Transfer" : "Treuzkas",
     "Refresh" : "Freskaat",
+    "All" : "Pep tra",
     "Error" : "Fazi",
     "Created" : "Krouet",
     "Searching …" : "O klask ...",

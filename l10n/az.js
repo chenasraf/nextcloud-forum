@@ -30,6 +30,8 @@ OC.L10N.register(
     "Save" : "Saxla",
     "Name" : "Ad",
     "Refresh" : "Yenilə",
+    "Mark all as read" : "Hamısını oxunulmuş kimi qeydə al",
+    "All" : "Hamısı",
     "Error" : "Səhv",
     "by" : "onunla",
     "Subscribe" : "Abunə",

@@ -43,6 +43,8 @@ OC.L10N.register(
     "Transfer" : "Transferencia",
     "Add" : "Guardar",
     "Refresh" : "Actualizar",
+    "Mark all as read" : "Marcar todos como leídos",
+    "All" : "Todos",
     "Created" : "Creado",
     "by" : "por",
     "Subscribe" : "Suscribir",

@@ -42,6 +42,8 @@ OC.L10N.register(
     "Add" : "Guardar",
     "Remove" : "Remover",
     "Refresh" : "Actualizar",
+    "Mark all as read" : "Marcar todos como leídos",
+    "All" : "Todos",
     "Error" : "Error",
     "Created" : "Creado",
     "by" : "por",

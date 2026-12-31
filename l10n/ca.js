@@ -513,7 +513,7 @@ OC.L10N.register(
     "Instantly" : "A l'instant",
     "In a daily digest" : "En un resum diari",
     "In a weekly digest" : "En un resum setmanal",
-    "Times are in your timezone ({timezone})" : "Les hores són a la vostra zona horària ({timezone})",
+    "Times are in your timezone ({timezone})" : "Les hores es mostren en el vostre fus horari ({timezone})",
     "Failed to save preferences" : "No s'han pogut desar les preferències",
     "Select upload directory" : "Seleccioneu el directori de pujada",
     "BBCode management" : "Gestió de BBCodes",
